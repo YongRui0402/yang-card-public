@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from app.db.migrate import make_engine, migrate
 from app.repos.cards import CardRepo
@@ -29,6 +32,7 @@ def create_app(settings: Settings, clock: Clock, verifier: HumanVerifier) -> Fas
     app.include_router(card_api.router)
     app.include_router(admin_api.router)
     app.include_router(pages.router)
+    app.mount("/static", StaticFiles(directory=Path(__file__).resolve().parent / "static"), name="static")
     return app
 
 

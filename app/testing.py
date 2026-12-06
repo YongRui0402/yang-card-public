@@ -7,7 +7,9 @@ import os
 import secrets
 from dataclasses import dataclass, field
 
-from fastapi import FastAPI, Request
+from datetime import datetime
+
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
 from app.db.migrate import migrate
@@ -32,11 +34,12 @@ class TestApp:
 
 
 def build_test_app(database_url: str, *, clock: Clock | None = None, admin_token: str | None = None,
-                   source_hash_key: str | None = None, apply_migrations: bool = True) -> TestApp:
+                   source_hash_key: str | None = None, apply_migrations: bool = True,
+                   public_base_url: str | None = None) -> TestApp:
     """建立測試用 app。admin_token 與 source_hash_key 沒給時各自亂數產生,不寫進任何檔案、不印出。"""
     settings = Settings(
         database_url=database_url,
-        public_base_url=PUBLIC_BASE_URL,
+        public_base_url=public_base_url or PUBLIC_BASE_URL,
         source_hash_key=source_hash_key or secrets.token_urlsafe(32),
         admin_token=admin_token or secrets.token_urlsafe(32),
         turnstile_secret=None,
@@ -57,6 +60,29 @@ def build_test_app(database_url: str, *, clock: Clock | None = None, admin_token
     return result
 
 
+def mount_clock_endpoints(test_app: TestApp) -> None:
+    """測試用時鐘端點(frontend dsl.md 測試接縫):POST 設定時鐘回 204,GET 讀回現在;只有測試用工廠掛,正式的 create_production_app 沒有。"""
+    clock = test_app.clock
+
+    @test_app.app.get("/__test__/clock")
+    def get_clock() -> JSONResponse:
+        return JSONResponse({"now": clock.now().isoformat()})
+
+    @test_app.app.post("/__test__/clock")
+    async def set_clock(request: Request) -> Response:
+        body = await request.json()
+        clock.set_mock_time(datetime.fromisoformat(body["now"]))
+        return Response(status_code=204)
+
+
 def create_test_app() -> FastAPI:
-    """uvicorn --factory app.testing:create_test_app 用:DATABASE_URL 由環境變數給,工廠自己套 migration。"""
-    return build_test_app(os.environ["DATABASE_URL"]).app
+    """uvicorn --factory app.testing:create_test_app 用:設定從環境變數讀(DATABASE_URL 必要;PUBLIC_BASE_URL、ADMIN_TOKEN、
+    SOURCE_HASH_KEY 沒給時用預設或亂數),工廠自己套 migration,並掛測試用時鐘端點。"""
+    test_app = build_test_app(
+        os.environ["DATABASE_URL"],
+        admin_token=os.environ.get("ADMIN_TOKEN") or None,
+        source_hash_key=os.environ.get("SOURCE_HASH_KEY") or None,
+        public_base_url=os.environ.get("PUBLIC_BASE_URL") or None,
+    )
+    mount_clock_endpoints(test_app)
+    return test_app.app
