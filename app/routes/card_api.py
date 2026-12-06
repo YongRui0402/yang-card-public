@@ -42,7 +42,7 @@ def create_card(
         source_ip=cf_connecting_ip or "",
     )
     card = request.app.state.card_service.create_card(command)
-    share_url = f"{request.app.state.settings.public_base_url}/c/{card.card_id}"
+    share_url = request.app.state.settings.share_url(card.card_id)
     content = {"cardId": card.card_id, "shareUrl": share_url}
     if card.reply_to_card_id is not None:
         content["replyToCardId"] = card.reply_to_card_id

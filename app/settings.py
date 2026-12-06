@@ -18,6 +18,10 @@ class Settings:
     turnstile_secret: str | None = field(default=None, repr=False)
     turnstile_sitekey: str = ""
 
+    def share_url(self, card_id: str) -> str:
+        """分享連結:PUBLIC_BASE_URL 接上 /c/<卡片識別碼>,主機不取請求的 Host 標頭。"""
+        return f"{self.public_base_url}/c/{card_id}"
+
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
         """正式模式:缺少必要設定就拒絕啟動,錯誤訊息只列變數名稱。ADMIN_TOKEN 與 TURNSTILE_SECRET 未設定時各自 fail closed。"""

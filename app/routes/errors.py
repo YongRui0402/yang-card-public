@@ -19,65 +19,41 @@ class RequestRejected(Exception):
         self.festival_name = festival_name
 
 
-MESSAGES = {
-    "INVALID_REQUEST": "請求格式不正確",
-    "SOURCE_UNKNOWN": "無法辨識來源,請稍後再試",
-    "TO_NAME_REQUIRED": "寫上收件人的名字",
-    "FROM_NAME_REQUIRED": "寫上你的名字",
-    "BLESSING_REQUIRED": "寫一句祝福",
-    "TO_NAME_TOO_LONG": "收件人最多 12 個字",
-    "FROM_NAME_TOO_LONG": "你的名字最多 12 個字",
-    "BLESSING_TOO_LONG": "祝福最多 50 個字",
-    "CONTACT_INFO_NOT_ALLOWED": "卡片文字不能含網址或聯絡方式",
-    "TEMPLATE_NOT_FOUND": "找不到這個模板",
-    "FESTIVAL_ENDED": "{festival}賀卡活動已結束",
-    "REPLY_TARGET_NOT_FOUND": "找不到要回覆的卡",
-    "REPLY_TARGET_REMOVED": "要回覆的卡已被移除",
-    "REPLY_TARGET_EXPIRED": "要回覆的卡已過期",
-    "RATE_LIMITED_PER_MINUTE": "建卡太頻繁,請稍後再試",
-    "RATE_LIMITED_PER_DAY": "建卡太頻繁,請稍後再試",
-    "HUMAN_CHECK_REQUIRED": "請先完成人機驗證",
-    "HUMAN_CHECK_FAILED": "人機驗證沒有通過,請重新驗證後再送出",
-    "HUMAN_CHECK_MISCONFIGURED": "人機驗證暫時無法使用,請稍後再試",
-    "HUMAN_CHECK_UNAVAILABLE": "人機驗證暫時無法使用,請稍後再試",
-    "CARD_NOT_FOUND": "找不到這張卡",
-    "CARD_REMOVED": "這張卡已被移除",
-    "CARD_EXPIRED": "這張卡已過期",
-}
-
-STATUS = {
-    "INVALID_REQUEST": 400,
-    "SOURCE_UNKNOWN": 400,
-    "TO_NAME_REQUIRED": 400,
-    "FROM_NAME_REQUIRED": 400,
-    "BLESSING_REQUIRED": 400,
-    "TO_NAME_TOO_LONG": 400,
-    "FROM_NAME_TOO_LONG": 400,
-    "BLESSING_TOO_LONG": 400,
-    "CONTACT_INFO_NOT_ALLOWED": 400,
-    "TEMPLATE_NOT_FOUND": 400,
-    "FESTIVAL_ENDED": 409,
-    "REPLY_TARGET_NOT_FOUND": 400,
-    "REPLY_TARGET_REMOVED": 409,
-    "REPLY_TARGET_EXPIRED": 409,
-    "RATE_LIMITED_PER_MINUTE": 429,
-    "RATE_LIMITED_PER_DAY": 429,
-    "HUMAN_CHECK_REQUIRED": 400,
-    "HUMAN_CHECK_FAILED": 403,
-    "HUMAN_CHECK_MISCONFIGURED": 500,
-    "HUMAN_CHECK_UNAVAILABLE": 503,
-    "CARD_NOT_FOUND": 404,
-    "CARD_REMOVED": 410,
-    "CARD_EXPIRED": 410,
+# 錯誤碼 -> (HTTP 狀態, 訊息);訊息照 card.openapi.yaml 的 Error.code.x-messages,FESTIVAL_ENDED 的 {festival} 換成節日名稱
+ERRORS = {
+    "INVALID_REQUEST": (400, "請求格式不正確"),
+    "SOURCE_UNKNOWN": (400, "無法辨識來源,請稍後再試"),
+    "TO_NAME_REQUIRED": (400, "寫上收件人的名字"),
+    "FROM_NAME_REQUIRED": (400, "寫上你的名字"),
+    "BLESSING_REQUIRED": (400, "寫一句祝福"),
+    "TO_NAME_TOO_LONG": (400, "收件人最多 12 個字"),
+    "FROM_NAME_TOO_LONG": (400, "你的名字最多 12 個字"),
+    "BLESSING_TOO_LONG": (400, "祝福最多 50 個字"),
+    "CONTACT_INFO_NOT_ALLOWED": (400, "卡片文字不能含網址或聯絡方式"),
+    "TEMPLATE_NOT_FOUND": (400, "找不到這個模板"),
+    "FESTIVAL_ENDED": (409, "{festival}賀卡活動已結束"),
+    "REPLY_TARGET_NOT_FOUND": (400, "找不到要回覆的卡"),
+    "REPLY_TARGET_REMOVED": (409, "要回覆的卡已被移除"),
+    "REPLY_TARGET_EXPIRED": (409, "要回覆的卡已過期"),
+    "RATE_LIMITED_PER_MINUTE": (429, "建卡太頻繁,請稍後再試"),
+    "RATE_LIMITED_PER_DAY": (429, "建卡太頻繁,請稍後再試"),
+    "HUMAN_CHECK_REQUIRED": (400, "請先完成人機驗證"),
+    "HUMAN_CHECK_FAILED": (403, "人機驗證沒有通過,請重新驗證後再送出"),
+    "HUMAN_CHECK_MISCONFIGURED": (500, "人機驗證暫時無法使用,請稍後再試"),
+    "HUMAN_CHECK_UNAVAILABLE": (503, "人機驗證暫時無法使用,請稍後再試"),
+    "CARD_NOT_FOUND": (404, "找不到這張卡"),
+    "CARD_REMOVED": (410, "這張卡已被移除"),
+    "CARD_EXPIRED": (410, "這張卡已過期"),
 }
 
 
 def to_response(error: RequestRejected) -> JSONResponse:
-    content = {"code": error.code, "message": MESSAGES[error.code].format(festival=error.festival_name)}
+    status, message = ERRORS[error.code]
+    content = {"code": error.code, "message": message.format(festival=error.festival_name)}
     if error.field is not None:
         content["field"] = error.field
     headers = {"Retry-After": str(error.retry_after)} if error.retry_after is not None else None
-    return JSONResponse(status_code=STATUS[error.code], content=content, headers=headers)
+    return JSONResponse(status_code=status, content=content, headers=headers)
 
 
 def register(app: FastAPI) -> None:
