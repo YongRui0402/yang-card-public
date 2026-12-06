@@ -5,9 +5,7 @@ from __future__ import annotations
 import secrets
 from dataclasses import dataclass
 
-from sqlalchemy import text
-
-from app.domain.card import Card, CardStatus, Festival, Template, parse_time
+from app.domain.card import Card, CardStatus, Festival, Template
 from app.domain.card_text import find_violation
 from app.repos.cards import CardRepo
 from app.repos.templates import TemplateRepo
@@ -96,7 +94,8 @@ class CardService:
     def get_make_card_form(self, reply_to: str | None) -> MakeCardForm:
         """做卡頁:目前節日(expires_at 最晚的那個)與它的模板;帶 replyTo 且原卡是正常狀態才預填對調的名字,否則一律忽略。"""
         now = self._clock.now()
-        festival, templates = self._current_festival_templates()
+        festival = self._templates.current_festival()
+        templates = self._templates.list_templates(festival.festival_id)
         form = MakeCardForm(festival=festival, ended=festival.is_ended(now), templates=templates)
         if not reply_to:
             return form
@@ -106,20 +105,6 @@ class CardService:
         return MakeCardForm(festival=festival, ended=form.ended, templates=templates,
                             prefill_to_name=original.from_name, prefill_from_name=original.to_name,
                             reply_to_card_id=original.card_id)
-
-    def _current_festival_templates(self) -> tuple[Festival, list[Template]]:
-        # TemplateRepo 還沒有 current_festival / list_templates(設計文件 §4.3 有、app/repos/ 不在這個 phase 的任務範圍),
-        # 先用同一條連線在這裡查;待 app/repos/templates.py 補上這兩個方法後改呼叫它們(已列入待決問題)
-        with self._templates._engine.connect() as connection:
-            rows = connection.execute(text(
-                "SELECT t.template_id, t.name, t.preview_image, t.sort_order, f.festival_id, f.name, f.expires_at "
-                "FROM templates t JOIN festivals f ON f.festival_id = t.festival_id "
-                "WHERE f.festival_id = (SELECT festival_id FROM festivals ORDER BY expires_at DESC LIMIT 1) "
-                "ORDER BY t.sort_order"
-            )).all()
-        first = rows[0]
-        festival = Festival(first[4], first[5], parse_time(first[6]))
-        return festival, [Template(row[0], row[1], row[2], row[3], festival) for row in rows]
 
     def open_card(self, card_id: str) -> CardLookup:
         card = self._cards.find(card_id)
