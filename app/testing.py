@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.db.migrate import make_engine, migrate
+from app.db.migrate import migrate
 from app.main import create_app
 from app.services.clock import Clock
 from app.settings import Settings
@@ -32,7 +32,7 @@ class TestApp:
 
 
 def build_test_app(database_url: str, *, clock: Clock | None = None, admin_token: str | None = None,
-                   source_hash_key: str | None = None, apply_migrations: bool = True, wal: bool = True) -> TestApp:
+                   source_hash_key: str | None = None, apply_migrations: bool = True) -> TestApp:
     """建立測試用 app。admin_token 與 source_hash_key 沒給時各自亂數產生,不寫進任何檔案、不印出。"""
     settings = Settings(
         database_url=database_url,
@@ -42,12 +42,11 @@ def build_test_app(database_url: str, *, clock: Clock | None = None, admin_token
         turnstile_secret=None,
         turnstile_sitekey=TEST_SITEKEY,
     )
-    engine = make_engine(database_url, wal=wal)
-    if apply_migrations:
-        migrate(engine)
     the_clock = clock or Clock()
     verifier = FakeHumanVerifier()
-    app = create_app(settings, the_clock, verifier, engine)
+    app = create_app(settings, the_clock, verifier)
+    if apply_migrations:
+        migrate(app.state.engine)
     result = TestApp(app=app, clock=the_clock, verifier=verifier)
 
     @app.exception_handler(Exception)

@@ -9,8 +9,8 @@ from sqlalchemy import Engine, create_engine, event, text
 MIGRATIONS_DIR = Path(__file__).resolve().parent / "migrations"
 
 
-def make_engine(database_url: str, *, wal: bool = True) -> Engine:
-    """建立 SQLite 的 Engine;每條連線都開外鍵,wal 為真時改用 WAL 模式。"""
+def make_engine(database_url: str) -> Engine:
+    """建立 SQLite 的 Engine;每條連線都開外鍵,並用 WAL 模式。"""
     engine = create_engine(database_url)
 
     @event.listens_for(engine, "connect")
@@ -18,8 +18,7 @@ def make_engine(database_url: str, *, wal: bool = True) -> Engine:
         cursor = dbapi_connection.cursor()
         try:
             cursor.execute("PRAGMA foreign_keys = ON")
-            if wal:
-                cursor.execute("PRAGMA journal_mode = WAL")
+            cursor.execute("PRAGMA journal_mode = WAL")
         finally:
             cursor.close()
 

@@ -6,7 +6,6 @@ SpecFormula 每個情境前後都把所有資料表清空,所以節日與模板�
 
 from __future__ import annotations
 
-import re
 import secrets
 import shutil
 import tempfile
@@ -16,6 +15,7 @@ from types import SimpleNamespace
 import yaml
 
 from behave.model_core import Status
+from fastapi.testclient import TestClient
 from sqlalchemy import text
 from specformula.bridge import SpecFormulaBridge
 from specformula.bridge.web.fastapi import FastApiHttpClientAdapter
@@ -96,12 +96,9 @@ def before_scenario(context, scenario) -> None:
         clock=CLOCK,
         admin_token=CURRENT.admin_token,
         apply_migrations=False,
-        wal=False,
     )
+    # 未處理例外由 app 記進 test_app.errors 並回 500,不讓 TestClient 直接丟出,才能交給 E2 檢查;不跟隨轉址
     adapter = FastApiHttpClientAdapter(test_app.app)
-    # 未處理例外由 app 記進 test_app.errors 並回 500,不讓 TestClient 直接丟出,才能交給 E2 檢查
-    from fastapi.testclient import TestClient
-
     adapter.client = TestClient(test_app.app, raise_server_exceptions=False, follow_redirects=False)
     RECORDER.begin_scenario(adapter)
     runtime = context._sf_context.runtime

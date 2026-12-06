@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from fastapi import FastAPI
-from sqlalchemy import Engine
 
 from app.db.migrate import make_engine, migrate
 from app.repos.cards import CardRepo
@@ -18,7 +17,9 @@ from app.verify.human import HumanVerifier
 from app.verify.turnstile import TurnstileVerifier
 
 
-def create_app(settings: Settings, clock: Clock, verifier: HumanVerifier, engine: Engine) -> FastAPI:
+def create_app(settings: Settings, clock: Clock, verifier: HumanVerifier) -> FastAPI:
+    """組裝:資料庫連線依 settings.database_url 建立(不套 migration,由呼叫的工廠決定);時鐘與人機驗證器由外面注入。"""
+    engine = make_engine(settings.database_url)
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     rate_limiter = RateLimiter(CreationLogRepo(engine), clock, settings.source_hash_key)
     app.state.settings = settings
@@ -32,6 +33,6 @@ def create_app(settings: Settings, clock: Clock, verifier: HumanVerifier, engine
 def create_production_app() -> FastAPI:
     """正式環境(uvicorn --factory):設定從環境變數讀,缺少必要設定就拒絕啟動;啟動時套用 migration。"""
     settings = Settings.from_env()
-    engine = make_engine(settings.database_url)
-    migrate(engine)
-    return create_app(settings, Clock(), TurnstileVerifier(settings.turnstile_secret), engine)
+    app = create_app(settings, Clock(), TurnstileVerifier(settings.turnstile_secret))
+    migrate(app.state.engine)
+    return app
