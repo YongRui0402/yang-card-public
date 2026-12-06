@@ -1,0 +1,226 @@
+openapi: 3.1.0
+info:
+  title: Cloudflare Turnstile siteverify(第三方人機驗證)
+  version: 0.1.0
+  description: >-
+    Cloudflare 定好的人機驗證伺服器端 API,羊.tw 後端在建卡前呼叫它確認前端送來的 Turnstile token;
+    現在涵蓋 siteverify 一個操作。路徑、參數、欄位名稱與錯誤碼照 Cloudflare 官方文件原文
+    (https://developers.cloudflare.com/turnstile/get-started/server-side-validation/ 、
+    https://developers.cloudflare.com/turnstile/troubleshooting/testing/ ,2026-12-06 查證),
+    不能由我們改動;標「實測」的敘述是 2026-12-06 以官方測試金鑰實際呼叫的結果。
+    需求編號以 plan 編號開頭。
+servers:
+  - url: https://challenges.cloudflare.com/turnstile/v0
+paths:
+  /siteverify:
+    post:
+      operationId: siteverify
+      summary: 驗證 Turnstile token
+      description: >-
+        羊.tw 後端每收到一次建卡請求,就把請求帶來的 token 送來驗證一次,只有回應為 HTTP 200 且 `success` 為 true 才算通過(001-NFR-007)。
+        token 自產生起 300 秒內有效、只能驗證一次;同一個 token 再驗會得到 `timeout-or-duplicate`,
+        所以任何一次驗證之後(不論成敗)前端都要重新取得 token 才能再送出。
+        呼叫一律逾時 3 秒(見 `x-timeout`),不重試、不送 `idempotency_key`。
+        結果分四類,除了「通過」以外都要拒絕建卡,不得略過驗證(fail closed,001-NFR-007、spec.md 邊界情況〈人機驗證服務暫時無法使用〉):
+        ① 通過:HTTP 200 且 `success: true`;
+        ② 不通過(使用者要重做驗證):`missing-input-response`、`invalid-input-response`、`timeout-or-duplicate`;
+        ③ 我方設定錯誤:`missing-input-secret`、`invalid-input-secret`、`bad-request`;
+        ④ 服務無法使用:3 秒內沒有回應、連線失敗、HTTP 5xx、`internal-error`、回應不是 JSON 或缺 `success`。
+        本介面只看 `success`,不比對 `hostname` 與 `action`,呼叫時不送 `remoteip`。
+      x-requirements: [001-NFR-007]
+      x-callers: 羊.tw 後端,以部署時注入的 TURNSTILE_SECRET 當 `secret`;每個 token 只呼叫一次
+      x-timeout: 3 秒;逾時視同第 ④ 類「服務無法使用」,不重試
+      x-test-keys:
+        description: >-
+          官方測試金鑰,只用在開發與測試(techstack.md 量測護欄 P3);正式的 secret 不寫進任何檔案。
+          官方文件說測試 secret 只接受假 token、正式 secret 只接受真 token;
+          實測測試 secret `1x…AA` 對任意字串(例如 `notadummytoken`、2100 字元的字串)也回 `success: true`,
+          不能拿測試 secret 驗證「真 token 被拒」或 `response` 的長度上限。
+        secrets:
+          - secret: 1x0000000000000000000000000000000AA
+            result: '一律通過(`success: true`)'
+          - secret: 2x0000000000000000000000000000000AA
+            result: 一律失敗,`error-codes` 為 `[invalid-input-response]`(實測)
+          - secret: 3x0000000000000000000000000000000AA
+            result: token 已使用,`error-codes` 為 `[timeout-or-duplicate]`(實測)
+        sitekeys:
+          - sitekey: 1x00000000000000000000AA
+            result: 可見元件,一律通過
+          - sitekey: 2x00000000000000000000AB
+            result: 可見元件,一律失敗
+          - sitekey: 1x00000000000000000000BB
+            result: 隱形元件,一律通過
+          - sitekey: 2x00000000000000000000BB
+            result: 隱形元件,一律失敗
+          - sitekey: 3x00000000000000000000FF
+            result: 可見元件,強制出互動題
+        dummyToken: XXXX.DUMMY.TOKEN.XXXX
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SiteverifyRequest'
+            examples:
+              alwaysPass:
+                summary: 測試 secret 一律通過
+                value:
+                  secret: 1x0000000000000000000000000000000AA
+                  response: XXXX.DUMMY.TOKEN.XXXX
+              alwaysFail:
+                summary: 測試 secret 一律失敗
+                value:
+                  secret: 2x0000000000000000000000000000000AA
+                  response: XXXX.DUMMY.TOKEN.XXXX
+              alreadySpent:
+                summary: 測試 secret 回 token 已使用
+                value:
+                  secret: 3x0000000000000000000000000000000AA
+                  response: XXXX.DUMMY.TOKEN.XXXX
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteverifyRequest'
+      responses:
+        '200':
+          description: >-
+            驗證結果;通過與不通過都是 HTTP 200,以 `success` 區分。
+            `success: false` 時 `error-codes` 是 `missing-input-response`、`invalid-input-response`、`timeout-or-duplicate`
+            (實測三者都回 200);`internal-error` 官方沒寫明狀態碼,出現在 200 也視為服務無法使用。
+          x-recipients: 呼叫者(羊.tw 後端)
+          x-error-codes: [missing-input-response, invalid-input-response, timeout-or-duplicate, internal-error]
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/SiteverifySuccess'
+                  - $ref: '#/components/schemas/SiteverifyFailure'
+              examples:
+                passed:
+                  summary: 測試 secret 1x…AA 的實測回應
+                  value:
+                    success: true
+                    challenge_ts: '2026-12-06T12:56:12.072Z'
+                    hostname: example.com
+                    error-codes: []
+                    metadata:
+                      result_with_testing_key: true
+                failed:
+                  summary: 測試 secret 2x…AA 的實測回應
+                  value:
+                    success: false
+                    error-codes: [invalid-input-response]
+                    messages: []
+                    metadata:
+                      result_with_testing_key: true
+                alreadySpent:
+                  summary: 測試 secret 3x…AA 的實測回應
+                  value:
+                    success: false
+                    error-codes: [timeout-or-duplicate]
+                    messages: []
+                    metadata:
+                      result_with_testing_key: true
+        '400':
+          description: >-
+            沒送 `secret`、`secret` 無效或已過期,或請求格式錯誤(例如 JSON 解析失敗);屬於我方設定錯誤(實測皆為 400)
+          x-error-codes: [missing-input-secret, invalid-input-secret, bad-request]
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteverifyFailure'
+        '5XX':
+          description: Cloudflare 端內部錯誤或暫時無法服務;內容不保證是 JSON,一律視為服務無法使用
+          x-error-codes: [internal-error]
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteverifyFailure'
+components:
+  schemas:
+    SiteverifyRequest:
+      type: object
+      required: [secret, response]
+      properties:
+        secret:
+          type: string
+          description: Turnstile widget 的 secret key;正式環境是部署時注入的 TURNSTILE_SECRET,測試用 `x-test-keys` 列的官方測試 secret
+        response:
+          type: string
+          maxLength: 2048
+          description: 前端 Turnstile widget 產生的 token(官方上限 2048 字元);測試 sitekey 產生的固定是 `XXXX.DUMMY.TOKEN.XXXX`
+        remoteip:
+          type: string
+          description: 訪客的 IP,選填;本介面的呼叫不送
+        idempotency_key:
+          type: string
+          format: uuid
+          description: 重試時沿用的 UUID,選填;本介面的呼叫不重試,所以不送
+    SiteverifySuccess:
+      type: object
+      required: [success, challenge_ts, hostname, error-codes]
+      properties:
+        success:
+          type: boolean
+          const: true
+        challenge_ts:
+          type: string
+          format: date-time
+          description: 訪客完成驗證的時間(ISO 8601)
+        hostname:
+          type: string
+          description: 出現驗證元件的網站主機名稱;測試 secret 一律回 `example.com`(實測)
+        error-codes:
+          type: array
+          maxItems: 0
+          items:
+            type: string
+        action:
+          type: string
+          description: 前端元件設定的自訂 action;沒設定時可能不出現
+        cdata:
+          type: string
+          description: 前端元件設定的自訂資料;沒設定時可能不出現
+        metadata:
+          type: object
+          description: '附加資訊;`ephemeral_id` 只有 Enterprise 才有,測試 secret 會帶 `result_with_testing_key: true`(實測)'
+          properties:
+            ephemeral_id:
+              type: string
+            result_with_testing_key:
+              type: boolean
+    SiteverifyFailure:
+      type: object
+      required: [success, error-codes]
+      properties:
+        success:
+          type: boolean
+          const: false
+        error-codes:
+          type: array
+          minItems: 1
+          description: 失敗原因,每個元素是 `Error` 的 `code` 列的其中一個值
+          items:
+            $ref: '#/components/schemas/Error/properties/code'
+        messages:
+          type: array
+          description: 說明文字;實測多半是空陣列,只在 bad-request 時有內容
+          items:
+            type: string
+        metadata:
+          type: object
+          properties:
+            result_with_testing_key:
+              type: boolean
+    Error:
+      type: object
+      description: >-
+        本介面所有錯誤碼的一覽(照 Cloudflare 原文)。siteverify 不回這個物件,失敗回應是 `SiteverifyFailure`,
+        錯誤碼放在它的 `error-codes` 陣列,每個元素就是這裡 `code` 的一個值。
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [missing-input-secret, invalid-input-secret, missing-input-response, invalid-input-response, bad-request, timeout-or-duplicate, internal-error]
+        message:
+          type: string
+          description: Cloudflare 對這個錯誤碼的官方說明

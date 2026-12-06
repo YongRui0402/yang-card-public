@@ -1,0 +1,498 @@
+openapi: 3.1.0
+info:
+  title: 羊.tw 賀卡後端 HTTP 介面
+  version: 0.1.0
+  description: >-
+    羊.tw 賀卡網站的後端(FastAPI,同一個行程)對外的 HTTP 介面,現在涵蓋:
+    伺服器產生的兩種頁面(做卡頁、卡片頁,卡片頁依卡片狀態顯示正常、已被移除、已過期或找不到)與它們輸出給社群平台連結預覽的 Open Graph 欄位,
+    以及三個 JSON API(建卡、記一次瀏覽、站長下架)。
+    頁面回應 `text/html`,API 回應 `application/json`;頁面、靜態檔與 API 同源,不跨網域。
+    所有請求都經 Cloudflare 進來(001-NFR-011),訪客的來源取 Cloudflare 帶進來的 `CF-Connecting-IP`,只用於建卡的速率限制,不顯示在任何頁面或回應裡(001-NFR-012)。
+    卡片的時間判斷(失效時間、速率限制的視窗)以台灣時間(UTC+8)為準。
+    需求編號以 plan 編號開頭。
+servers:
+  - url: https://{subdomain}.xn--ht0a.tw
+    description: 羊.tw 的子網域(Punycode);實際子網域由部署那一步決定
+    variables:
+      subdomain:
+        default: card
+paths:
+  /:
+    get:
+      operationId: getMakeCardPage
+      summary: 做卡頁
+      description: >-
+        列出目前節日(羊年)的所有模板與填寫給誰、從誰、祝福的表單,表單送出時呼叫 `createCard`(001-FR-001、001-FR-002)。
+        頁面帶 Cloudflare Turnstile 前端元件(驗證元件的金鑰照 `contracts/turnstile.openapi.yaml`),送出時把元件產生的 token 一起送;
+        Turnstile token 只能驗證一次,所以每次送出之後(不論建卡成功或失敗)前端都要重新取得 token 才能再送(001-NFR-007)。
+        帶 `replyTo` 進來時是「回一張」:原卡是正常狀態才預先填入給誰 = 原卡的從誰(寫在紅包袋上)、從誰 = 原卡的給誰(卡面的署名),並在送出時帶上 `replyToCardId`;
+        使用者可以改掉預填的名字(001-FR-011)。原卡不存在、已被移除或已過期時,`replyTo` 一律忽略,照沒有帶 `replyTo` 的做卡頁回應,不帶出原卡任何文字。
+        預填的名字以純文字輸出,不得被當成網頁內容或程式執行(001-NFR-009)。不需要登入(001-NFR-003)。
+      x-requirements: [001-FR-001, 001-FR-002, 001-FR-009, 001-FR-011, 001-NFR-003, 001-NFR-007, 001-NFR-009]
+      x-callers: 任何訪客(不需登入)
+      parameters:
+        - name: replyTo
+          in: query
+          required: false
+          description: 從卡片頁按「回一張」進來時,原卡的識別碼
+          schema:
+            $ref: '#/components/schemas/CardId'
+      responses:
+        '200':
+          description: 做卡頁的 HTML;依目前有沒有可以做卡的節日分成兩種狀態(見 `x-page-states`)
+          x-recipients: 呼叫者
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+            X-Robots-Tag:
+              description: 帶 `replyTo` 時是 `noindex`(頁面含原卡的名字);沒帶時不送
+              schema:
+                type: string
+                enum: [noindex]
+            Content-Security-Policy:
+              $ref: '#/components/headers/ContentSecurityPolicy'
+          x-page-states:
+            - state: 可以做卡
+              when: 現在時間還沒超過目前節日的卡片失效時間
+              shows: >-
+                目前節日的所有模板供選擇,每個模板只列名稱與配色(照模板的排列順序),不放預覽圖縮圖:選定的模板直接套在卡面上,卡片本身就是預覽;
+                卡片插在紅包袋上:收件人(`toName`)寫在紅包袋上,祝福(`blessing`)與你的名字(署名,`fromName`)寫在卡面上,三個欄位各有長度上限(收件人、你的名字各 12 個字,祝福 50 個字);
+                Turnstile 元件;送出按鈕。「回一張」時紅包袋上已預先填好收件人、卡面已預先填好署名。
+            - state: 活動已結束
+              when: 現在時間已超過目前節日的卡片失效時間
+              shows: 「<節日名稱>賀卡活動已結束」(例如「羊年賀卡活動已結束」),不顯示表單(001-FR-009)
+          content:
+            text/html:
+              schema:
+                type: string
+  /c/{cardId}:
+    get:
+      operationId: getCardPage
+      summary: 卡片頁(分享連結)
+      description: >-
+        分享連結打開的頁面,同時是社群平台(LINE)產生連結預覽時抓取的頁面;爬蟲不執行 JS,只讀 HTML 裡的 Open Graph 欄位(001-FR-010、001-SC-003)。
+        依卡片狀態輸出不同的內容與 Open Graph 欄位(見 `x-page-states`),狀態的判斷順序是:找不到 → 已被移除 → 已過期 → 正常。
+        正常狀態的 HTML 一次帶齊卡面內容與 Open Graph 欄位;先顯示紅包、拆開後才顯示卡面只是前端的呈現,伺服器不分兩段回應(001-FR-005)。
+        伺服器回這個頁面時**不**增加瀏覽數;瀏覽數由收件人拆開紅包時,前端 JS 呼叫一次 `recordCardView` 加 1 並取得要顯示的數字;
+        系統設了「減少動態效果」、頁面直接顯示打開後的卡片時,視同拆開,同樣呼叫一次。沒拆紅包就關掉頁面不計,只抓 HTML 的爬蟲也不會被計入(001-FR-006)。
+        已被移除、已過期與找不到的頁面不呼叫 `recordCardView`、不提供「回一張」,只顯示提示與做新卡的入口(001-FR-007、001-FR-008、001-FR-017)。
+        Open Graph 欄位與頁面上的使用者文字一律以純文字輸出(HTML 跳脫),不得被當成網頁內容或程式執行,也不轉成可點的連結(001-NFR-009)。
+        每種狀態的回應都帶 `Cache-Control: no-store` 與 `X-Robots-Tag: noindex`,HTML 裡也有 `<meta name="robots" content="noindex">`:
+        Cloudflare 不快取卡片頁,站長下架之後下一個請求就看到「這張卡已被移除」(001-NFR-008、001-SC-008);搜尋引擎不收錄(001-NFR-010)。
+        網站不提供卡片清單或搜尋卡片的頁面或 API(001-NFR-010)。
+      x-requirements: [001-FR-005, 001-FR-006, 001-FR-007, 001-FR-008, 001-FR-010, 001-FR-011, 001-FR-015, 001-FR-017, 001-NFR-001, 001-NFR-008, 001-NFR-009, 001-NFR-010, 001-SC-003, 001-SC-008]
+      x-callers: 任何拿到分享連結的訪客,以及產生連結預覽的社群平台爬蟲(不需登入)
+      parameters:
+        - name: cardId
+          in: path
+          required: true
+          description: 卡片識別碼;格式不符視同找不到
+          schema:
+            $ref: '#/components/schemas/CardId'
+      responses:
+        '200':
+          description: 卡片頁的 HTML;卡片存在時依狀態分成正常、已被移除、已過期三種(見 `x-page-states`)
+          x-recipients: 呼叫者(訪客或社群平台爬蟲,兩者拿到同一份 HTML)
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+            X-Robots-Tag:
+              $ref: '#/components/headers/XRobotsNoindex'
+            Content-Security-Policy:
+              $ref: '#/components/headers/ContentSecurityPolicy'
+          x-page-states:
+            - state: 正常
+              when: 卡片存在、沒有被下架,且現在時間還沒超過所屬節日的卡片失效時間
+              shows: >-
+                先顯示一個寫著「給 <收件人>」的紅包與「開」(收件人是 `toName`);收件人點「開」後,以拆紅包的進場動畫顯示這張卡模板的卡面,
+                寫著「給 <收件人>」、祝福文字與署名「— <寄件人名字>」(寄件人名字是 `fromName`)(001-FR-005);系統設了「減少動態效果」時不播動畫,直接顯示打開後的卡面;
+                拆開後顯示瀏覽數(拆開時由 `recordCardView` 的回應取得,001-FR-006)與「回一張」,連到 `/?replyTo=<cardId>`(001-FR-011);
+                紅包與拆開後的卡片下方都固定顯示「這是使用者自製的賀卡,羊.tw 不會要求你點連結、付款或提供個資」(001-FR-015)。
+              openGraph:
+                'og:title': <從誰>給<給誰>的<節日名稱>賀卡(例如「小明給阿嬤的羊年賀卡」);`<title>` 同一句
+                'og:description': 這是使用者自製的賀卡,羊.tw 不會要求你點連結、付款或提供個資
+                'og:image': 這張卡模板的預覽圖,絕對 https 網址
+                'og:url': 這張卡的分享連結
+                'og:type': website
+                'og:site_name': 羊.tw
+            - state: 已被移除
+              when: 卡片已被站長下架(不論是否已過期)
+              shows: 「這張卡已被移除」與做一張新的入口(連到 `/`);不顯示模板、給誰、從誰、祝福與瀏覽數,沒有「回一張」(001-FR-017)
+              openGraph:
+                'og:title': 這張卡已被移除;`<title>` 同一句
+                'og:description': 到羊.tw 做一張新的賀卡
+                'og:image': 網站通用預覽圖,絕對 https 網址
+                'og:url': 這張卡的分享連結
+                'og:type': website
+                'og:site_name': 羊.tw
+              mustNotContain: 原卡的給誰、從誰、祝福與模板名稱(001-FR-017、001-SC-008)
+            - state: 已過期
+              when: 卡片存在、沒有被下架,且現在時間已超過所屬節日的卡片失效時間
+              shows: 「這張卡已過期」與做一張新的入口(連到 `/`);不顯示模板、給誰、從誰、祝福與瀏覽數,沒有「回一張」(001-FR-008)
+              openGraph:
+                'og:title': 羊.tw 賀卡;`<title>` 同一句(通用標題)
+                'og:description': 到羊.tw 做一張新的賀卡
+                'og:image': 網站通用預覽圖,絕對 https 網址
+                'og:url': 這張卡的分享連結
+                'og:type': website
+                'og:site_name': 羊.tw
+              mustNotContain: 原卡的給誰、從誰、祝福與模板名稱
+          content:
+            text/html:
+              schema:
+                type: string
+        '404':
+          description: >-
+            找不到這張卡(識別碼不存在或格式不符);回 HTML 頁面,顯示「找不到這張卡」與做一張新的入口(連到 `/`)(001-FR-007)。
+            Open Graph 用通用標題:`og:title` 與 `<title>` 是「羊.tw 賀卡」,`og:description` 是「到羊.tw 做一張新的賀卡」,`og:image` 是網站通用預覽圖。
+            一樣帶 `Cache-Control: no-store` 與 `X-Robots-Tag: noindex`。
+          x-error-codes: [CARD_NOT_FOUND]
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+            X-Robots-Tag:
+              $ref: '#/components/headers/XRobotsNoindex'
+            Content-Security-Policy:
+              $ref: '#/components/headers/ContentSecurityPolicy'
+          content:
+            text/html:
+              schema:
+                type: string
+  /api/cards:
+    post:
+      operationId: createCard
+      summary: 建立一張賀卡
+      description: >-
+        以模板、給誰、從誰與祝福建立一張卡,不需登入,成功時回這張卡的識別碼與分享連結(001-FR-002、001-NFR-003)。
+        伺服器依下面的順序檢查,遇到第一個不符就停下來回對應的錯誤碼,卡片不會建立:
+        ① 請求格式(`INVALID_REQUEST`)與來源(`SOURCE_UNKNOWN`);
+        ② 三個欄位依給誰 → 從誰 → 祝福的順序,每一欄先查必填、再查長度,三欄都過了才依同樣順序查網址與聯絡方式(001-FR-003、001-FR-004、001-FR-014),錯誤回應的 `field` 指出是哪一欄;
+        ③ 模板存在(`TEMPLATE_NOT_FOUND`),模板所屬節日的卡片失效時間還沒過(`FESTIVAL_ENDED`,001-FR-009);
+        ④ 帶了 `replyToCardId` 時,原卡存在、沒有被下架、沒有過期(001-FR-012);
+        ⑤ 同一來源最近 1 分鐘建卡成功未達 5 張、最近 24 小時未達 50 張(001-NFR-006、001-SC-007);只有建卡成功才計數;
+        ⑥ 以 `turnstileToken` 呼叫 `contracts/turnstile.openapi.yaml` 的 `siteverify`,只有「通過」才建卡;服務逾時或無法使用時一律拒絕,不得略過驗證(fail closed,001-NFR-007)。
+        Turnstile token 只能驗證一次:不論這次建卡成功或失敗,前端再送之前都要重新取得 token。
+        欄位值去除前後空白後才檢查與儲存;長度以使用者看到的字計(一個 emoji,含膚色與 ZWJ 組合,算一個字)。
+        網址與聯絡方式的判斷先把全形轉半形、轉小寫、把代替點號的寫法換成 `.`、拿掉夾在英數字與 `.` 之間的空白,再比對網址開頭、網域、LINE ID、@ 帳號與電話(規則照 001-R6);
+        年份與吉祥數字(例如 `2027`、`8888`)不算電話。文字裡的 HTML 或腳本樣式原樣保存,顯示時一律當純文字(001-NFR-009)。
+        卡片識別碼由密碼學安全的亂數產生(128 位元),不是連續編號,無法由前一張推算下一張(001-NFR-001、001-SC-005)。
+        訪客來源只用於速率限制,不出現在任何回應裡(001-NFR-012)。
+      x-requirements: [001-FR-002, 001-FR-003, 001-FR-004, 001-FR-009, 001-FR-012, 001-FR-013, 001-FR-014, 001-NFR-001, 001-NFR-003, 001-NFR-006, 001-NFR-007, 001-NFR-009, 001-NFR-012, 001-SC-005, 001-SC-006, 001-SC-007]
+      x-callers: 任何訪客(不需登入),經 Cloudflare 進來且帶有剛取得、還沒驗證過的 Turnstile token
+      parameters:
+        - name: CF-Connecting-IP
+          in: header
+          required: true
+          description: Cloudflare 帶進來的訪客 IP,當作速率限制的「來源」;只在源站只能經 Cloudflare 進來時可信(001-R5)
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCardRequest'
+            examples:
+              newCard:
+                summary: 小明做卡給阿嬤
+                value:
+                  templateId: yang-mimi
+                  toName: 阿嬤
+                  fromName: 小明
+                  blessing: 2027 羊年行大運,身體健康
+                  turnstileToken: XXXX.DUMMY.TOKEN.XXXX
+              replyCard:
+                summary: 阿嬤從「回一張」回卡給小明
+                value:
+                  templateId: golden-yang
+                  toName: 小明
+                  fromName: 阿嬤
+                  blessing: 你也羊年快樂
+                  turnstileToken: XXXX.DUMMY.TOKEN.XXXX
+                  replyToCardId: 3q2-7wEAAAAAAAAAAAAAAA
+      responses:
+        '201':
+          description: 建好的卡;`Location` 是它的分享連結
+          x-recipients: 呼叫者(建卡的人)
+          headers:
+            Location:
+              description: 這張卡的分享連結,和回應的 `shareUrl` 相同
+              schema:
+                type: string
+                format: uri
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateCardResult'
+        '400':
+          description: >-
+            請求格式錯誤、缺少來源、欄位未填或超過長度、含網址或聯絡方式、模板不存在、回覆的原卡不存在,或沒有帶人機驗證 token
+          x-error-codes: [INVALID_REQUEST, SOURCE_UNKNOWN, TO_NAME_REQUIRED, FROM_NAME_REQUIRED, BLESSING_REQUIRED, TO_NAME_TOO_LONG, FROM_NAME_TOO_LONG, BLESSING_TOO_LONG, CONTACT_INFO_NOT_ALLOWED, TEMPLATE_NOT_FOUND, REPLY_TARGET_NOT_FOUND, HUMAN_CHECK_REQUIRED]
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 人機驗證沒有通過(Turnstile 回不通過、token 無效或已用過)
+          x-error-codes: [HUMAN_CHECK_FAILED]
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: 模板所屬節日的卡片失效時間已過,或回覆的原卡已被移除或已過期
+          x-error-codes: [FESTIVAL_ENDED, REPLY_TARGET_REMOVED, REPLY_TARGET_EXPIRED]
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: 同一來源最近 1 分鐘已建 5 張,或最近 24 小時已建 50 張
+          x-error-codes: [RATE_LIMITED_PER_MINUTE, RATE_LIMITED_PER_DAY]
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 人機驗證的我方設定錯誤(siteverify 回 `missing-input-secret`、`invalid-input-secret` 或 `bad-request`);拒絕建卡,不略過驗證
+          x-error-codes: [HUMAN_CHECK_MISCONFIGURED]
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: 人機驗證服務無法使用(siteverify 3 秒內沒回應、連線失敗、HTTP 5xx、`internal-error` 或回應看不懂);拒絕建卡,不略過驗證
+          x-error-codes: [HUMAN_CHECK_UNAVAILABLE]
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/cards/{cardId}/views:
+    post:
+      operationId: recordCardView
+      summary: 記一次瀏覽
+      description: >-
+        收件人在正常狀態的卡片頁拆開紅包時,前端 JS 呼叫一次,這張卡的瀏覽數加 1,回應加完之後的瀏覽數給頁面顯示(001-FR-006);
+        系統設了「減少動態效果」、頁面直接顯示打開後的卡片時,視同拆開,同樣呼叫一次。沒拆紅包就關掉頁面不呼叫,瀏覽數不變。
+        同一個人重新整理後再拆一次也算一次,不去重。社群平台的爬蟲不執行 JS,不會呼叫這個操作。
+        卡片已被移除或已過期時不加瀏覽數、回對應的錯誤碼(001-FR-008、001-FR-017)。
+      x-requirements: [001-FR-006, 001-FR-008, 001-FR-017]
+      x-callers: 卡片頁的前端 JS,在收件人拆開紅包時呼叫(任何訪客,不需登入、不需人機驗證)
+      parameters:
+        - name: cardId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CardId'
+      responses:
+        '200':
+          description: 加 1 之後的瀏覽數
+          x-recipients: 呼叫者
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardViewResult'
+        '404':
+          description: 找不到這張卡(識別碼不存在或格式不符)
+          x-error-codes: [CARD_NOT_FOUND]
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '410':
+          description: 這張卡已被移除或已過期;瀏覽數不變
+          x-error-codes: [CARD_REMOVED, CARD_EXPIRED]
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/admin/cards/{cardId}/takedown:
+    post:
+      operationId: takedownCard
+      summary: 站長下架一張卡
+      description: >-
+        站長以卡片識別碼下架一張卡;本介面沒有管理畫面,站長直接呼叫這個 API(001-FR-016)。
+        站長憑證以 `Authorization: Bearer <站長憑證>` 送出,和部署時注入伺服器環境變數 `ADMIN_TOKEN` 的值比對;
+        伺服器沒有設定 `ADMIN_TOKEN` 時,任何請求都視為憑證不符(fail closed)。憑證的真值只放伺服器環境變數與 Vaultwarden,不寫進任何檔案。
+        下架後卡片資料保留,但下一個打開卡片頁的請求就是「已被移除」狀態,`recordCardView` 也不再加瀏覽數;
+        卡片頁不被快取,所以 5 分鐘內對所有訪客生效(001-FR-017、001-NFR-008、001-SC-008)。
+        社群平台自己已快取的預覽不在本介面範圍,由站長用 LINE 的 Page Poker 手動清除。
+        對已被移除的卡再下架一次照樣回 200,狀態不變;已過期的卡也可以下架。
+      x-requirements: [001-FR-016, 001-FR-017, 001-NFR-008, 001-SC-008]
+      x-callers: 站長(持有站長憑證)
+      security:
+        - adminToken: []
+      parameters:
+        - name: cardId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CardId'
+      responses:
+        '200':
+          description: 這張卡已是下架狀態
+          x-recipients: 呼叫者(站長)
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControlNoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TakedownResult'
+        '401':
+          description: 沒有帶站長憑證(沒有 `Authorization` 標頭或不是 Bearer);卡片不變
+          x-error-codes: [ADMIN_CREDENTIAL_MISSING]
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: 帶的站長憑證不符,或伺服器沒有設定站長憑證;卡片不變
+          x-error-codes: [ADMIN_CREDENTIAL_INVALID]
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: 找不到這張卡(識別碼不存在或格式不符)
+          x-error-codes: [CARD_NOT_FOUND]
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    adminToken:
+      type: http
+      scheme: bearer
+      description: 站長憑證;部署時注入的 `ADMIN_TOKEN`,真值不寫進任何檔案
+  headers:
+    CacheControlNoStore:
+      description: 不讓 Cloudflare 與瀏覽器快取,下架與過期立刻生效(001-NFR-008)
+      schema:
+        type: string
+        enum: [no-store]
+    XRobotsNoindex:
+      description: 搜尋引擎不收錄(001-NFR-010)
+      schema:
+        type: string
+        enum: [noindex]
+    ContentSecurityPolicy:
+      description: 頁面的內容安全政策;只允許同源與 Turnstile 的來源(001-R8)
+      schema:
+        type: string
+        enum: ["default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"]
+    RetryAfter:
+      description: 幾秒之後可以再建卡(到最早一筆計數離開視窗為止)
+      schema:
+        type: integer
+        minimum: 1
+  schemas:
+    CardId:
+      type: string
+      pattern: '^[A-Za-z0-9_-]{22}$'
+      description: 卡片識別碼,22 個 URL 安全的字元(128 位元亂數),不連續、不可猜(001-NFR-001、001-SC-005)
+    CreateCardRequest:
+      type: object
+      required: [templateId, toName, fromName, blessing, turnstileToken]
+      properties:
+        templateId:
+          type: string
+          description: 模板識別碼,取自做卡頁列出的模板
+        toName:
+          type: string
+          description: 給誰;去除前後空白後 1 到 12 個字(一個 emoji 算一個字),不得含網址或聯絡方式
+        fromName:
+          type: string
+          description: 從誰;去除前後空白後 1 到 12 個字(一個 emoji 算一個字),不得含網址或聯絡方式
+        blessing:
+          type: string
+          description: 祝福;去除前後空白後 1 到 50 個字(一個 emoji 算一個字),不得含網址或聯絡方式
+        turnstileToken:
+          type: string
+          description: 前端 Turnstile 元件剛產生、還沒送出過的 token;沒帶或空字串回 HUMAN_CHECK_REQUIRED
+        replyToCardId:
+          $ref: '#/components/schemas/CardId'
+          description: 從「回一張」建卡時,它回覆的原卡識別碼;一般建卡不帶。只記它直接回覆的那一張
+    CreateCardResult:
+      type: object
+      required: [cardId, shareUrl]
+      properties:
+        cardId:
+          $ref: '#/components/schemas/CardId'
+        shareUrl:
+          type: string
+          format: uri
+          description: 這張卡的分享連結,`https://<網站主機>/c/<cardId>`
+        replyToCardId:
+          $ref: '#/components/schemas/CardId'
+          description: 這張卡回覆的原卡;一般建卡不出現
+    CardViewResult:
+      type: object
+      required: [views]
+      properties:
+        views:
+          type: integer
+          minimum: 1
+          description: 加完這一次之後的瀏覽數
+    TakedownResult:
+      type: object
+      required: [cardId, status]
+      properties:
+        cardId:
+          $ref: '#/components/schemas/CardId'
+        status:
+          type: string
+          enum: [removed]
+          description: 這張卡現在的狀態
+    Error:
+      type: object
+      description: >-
+        JSON API 失敗時的回應。`message` 是給使用者看的繁體中文,前端直接顯示;每個錯誤碼的 `message` 照 `x-messages`。
+        卡片頁(`getCardPage`)找不到時回 HTML 頁面,不回這個物件。
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [INVALID_REQUEST, SOURCE_UNKNOWN, TO_NAME_REQUIRED, FROM_NAME_REQUIRED, BLESSING_REQUIRED, TO_NAME_TOO_LONG, FROM_NAME_TOO_LONG, BLESSING_TOO_LONG, CONTACT_INFO_NOT_ALLOWED, TEMPLATE_NOT_FOUND, FESTIVAL_ENDED, REPLY_TARGET_NOT_FOUND, REPLY_TARGET_REMOVED, REPLY_TARGET_EXPIRED, RATE_LIMITED_PER_MINUTE, RATE_LIMITED_PER_DAY, HUMAN_CHECK_REQUIRED, HUMAN_CHECK_FAILED, HUMAN_CHECK_MISCONFIGURED, HUMAN_CHECK_UNAVAILABLE, CARD_NOT_FOUND, CARD_REMOVED, CARD_EXPIRED, ADMIN_CREDENTIAL_MISSING, ADMIN_CREDENTIAL_INVALID]
+          x-messages:
+            INVALID_REQUEST: 請求格式不正確
+            SOURCE_UNKNOWN: 無法辨識來源,請稍後再試
+            TO_NAME_REQUIRED: 寫上收件人的名字
+            FROM_NAME_REQUIRED: 寫上你的名字
+            BLESSING_REQUIRED: 寫一句祝福
+            TO_NAME_TOO_LONG: 收件人最多 12 個字
+            FROM_NAME_TOO_LONG: 你的名字最多 12 個字
+            BLESSING_TOO_LONG: 祝福最多 50 個字
+            CONTACT_INFO_NOT_ALLOWED: 卡片文字不能含網址或聯絡方式
+            TEMPLATE_NOT_FOUND: 找不到這個模板
+            FESTIVAL_ENDED: <節日名稱>賀卡活動已結束(例如「羊年賀卡活動已結束」)
+            REPLY_TARGET_NOT_FOUND: 找不到要回覆的卡
+            REPLY_TARGET_REMOVED: 要回覆的卡已被移除
+            REPLY_TARGET_EXPIRED: 要回覆的卡已過期
+            RATE_LIMITED_PER_MINUTE: 建卡太頻繁,請稍後再試
+            RATE_LIMITED_PER_DAY: 建卡太頻繁,請稍後再試
+            HUMAN_CHECK_REQUIRED: 請先完成人機驗證
+            HUMAN_CHECK_FAILED: 人機驗證沒有通過,請重新驗證後再送出
+            HUMAN_CHECK_MISCONFIGURED: 人機驗證暫時無法使用,請稍後再試
+            HUMAN_CHECK_UNAVAILABLE: 人機驗證暫時無法使用,請稍後再試
+            CARD_NOT_FOUND: 找不到這張卡
+            CARD_REMOVED: 這張卡已被移除
+            CARD_EXPIRED: 這張卡已過期
+            ADMIN_CREDENTIAL_MISSING: 沒有站長權限
+            ADMIN_CREDENTIAL_INVALID: 沒有站長權限
+        message:
+          type: string
+          description: 給使用者看的繁體中文說明
+        field:
+          type: string
+          enum: [toName, fromName, blessing]
+          description: 欄位錯誤(`*_REQUIRED`、`*_TOO_LONG`、`CONTACT_INFO_NOT_ALLOWED`)時指出是哪一欄;其他錯誤不出現

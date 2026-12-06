@@ -1,0 +1,58 @@
+# 落點:repo 的 .github/workflows/deploy.yml。
+# x-source:S6(E6 部署與網路)依 research R1、R2 與 techstack.md「交付」產出。
+#
+# push 到 main 時先跑 BDD 測試,過了才以 `flyctl deploy` 部署到 Fly.io(單一 Machine,--ha=false)。
+# 密鑰:FLY_API_TOKEN、SPECFORMULA_READ_TOKEN 只放 GitHub Actions secrets;
+#       app 的密鑰(TURNSTILE_SECRET、ADMIN_TOKEN、SOURCE_HASH_KEY、TUNNEL_TOKEN)由站長以 `fly secrets set` 注入,不經過 CI。
+# 公開但隨環境而變的值(PUBLIC_BASE_URL、TURNSTILE_SITEKEY)放 GitHub repository variables,部署時以 --env 帶入。
+# 測試不連正式站、不連 Turnstile(techstack.md 量測護欄 P2、P3)。
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fly-deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10
+        with:
+          version: "0.13.13"
+      - name: 讓 uv 以唯讀 token 取得私有的 SpecFormula(開發依賴,不進正式 image)
+        env:
+          SPECFORMULA_READ_TOKEN: ${{ secrets.SPECFORMULA_READ_TOKEN }}
+        run: git config --global url."https://x-access-token:${SPECFORMULA_READ_TOKEN}@github.com/SpecFormula/".insteadOf "https://github.com/SpecFormula/"
+      - run: uv sync --frozen
+      - run: uv run playwright install --with-deps chromium
+      - run: uv run behave tests/features
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-24.04
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: superfly/flyctl-actions/setup-flyctl@1.5
+      - name: 部署到 Fly.io
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          PUBLIC_BASE_URL: ${{ vars.PUBLIC_BASE_URL }}
+          TURNSTILE_SITEKEY: ${{ vars.TURNSTILE_SITEKEY }}
+        run: >-
+          flyctl deploy --remote-only --ha=false
+          --env "PUBLIC_BASE_URL=${PUBLIC_BASE_URL}"
+          --env "TURNSTILE_SITEKEY=${TURNSTILE_SITEKEY}"
