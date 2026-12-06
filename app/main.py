@@ -8,7 +8,7 @@ from app.db.migrate import make_engine, migrate
 from app.repos.cards import CardRepo
 from app.repos.creation_logs import CreationLogRepo
 from app.repos.templates import TemplateRepo
-from app.routes import card_api, errors, pages
+from app.routes import admin_api, card_api, errors, pages
 from app.services.card_service import CardService
 from app.services.clock import Clock
 from app.services.rate_limiter import RateLimiter
@@ -27,6 +27,7 @@ def create_app(settings: Settings, clock: Clock, verifier: HumanVerifier) -> Fas
     app.state.card_service = CardService(CardRepo(engine), TemplateRepo(engine), rate_limiter, verifier, clock)
     errors.register(app)
     app.include_router(card_api.router)
+    app.include_router(admin_api.router)
     app.include_router(pages.router)
     return app
 

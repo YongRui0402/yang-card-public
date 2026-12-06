@@ -96,6 +96,12 @@ class CardService:
             raise RequestRejected("CARD_EXPIRED")
         return self._cards.increment_views(card_id)
 
+    def takedown(self, card_id: str) -> None:
+        """下架:找不到丟 CARD_NOT_FOUND;已被移除或已過期的卡再下架照樣成立,狀態不變。"""
+        if self._cards.find(card_id) is None:
+            raise RequestRejected("CARD_NOT_FOUND")
+        self._cards.mark_removed(card_id)
+
     def _check_reply_target(self, card_id: str, now) -> None:
         original = self._cards.find(card_id)
         if original is None:

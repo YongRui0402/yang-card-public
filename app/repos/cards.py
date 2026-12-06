@@ -56,3 +56,8 @@ class CardRepo:
             return connection.execute(
                 text("UPDATE cards SET views = views + 1 WHERE card_id = :id RETURNING views"), {"id": card_id}
             ).scalar_one()
+
+    def mark_removed(self, card_id: str) -> None:
+        """removed 設成 1(已經是 1 照樣成立);資料保留。"""
+        with self._engine.begin() as connection:
+            connection.execute(text("UPDATE cards SET removed = 1 WHERE card_id = :id"), {"id": card_id})
