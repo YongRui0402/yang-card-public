@@ -229,6 +229,8 @@
         fromName: fields.fromName.value,
         blessing: fields.blessing.value,
         turnstileToken: humanToken,
+        // 回一張:標明回覆的原卡;使用者改掉預填的名字也照樣帶(001-FR-012),只有按了「改成一般的卡再送出」才不帶
+        ...(replyTarget ? { replyToCardId: replyTarget } : {}),
       };
       invalidField = null;
       show("submitting");
