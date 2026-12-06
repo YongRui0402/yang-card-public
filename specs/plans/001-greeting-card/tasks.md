@@ -132,9 +132,9 @@
 - ⚙ `specs/truth/contracts/card.openapi.yaml` § `paths./api/admin/cards/{cardId}/takedown.post`、`components.schemas.TakedownResult`、`components.schemas.Error`(`ADMIN_CREDENTIAL_MISSING`);`specs/truth/data/card.dbml` § `Table cards.removed`(下架改成 1)
 - 📎 `spec.md` § FR-016;`plan.md` § Q11、Q12、Q68;`specs/truth/design/backend.md` § 流程 流3、模組 模3、模組 模4
 
-- [ ] T013 🔴 /bdd Red:在 `tests/backend/steps/isa.py`(新檔,T004 建立)、`tests/backend/environment.py`(新檔,T004 建立) 寫這個檔的 Step Definition:When「(No Actor) 站長下架一張卡, call table:」、When「(UID="$站長.token") 站長下架一張卡, call table:」、Then「站長下架一張卡(200)回應, with table:」、Then「站長下架一張卡(401)回應, with table:」;每個情境開始時把測試用 app 工廠亂數產生的 ADMIN_TOKEN 存進 SpecFormula 變數 站長.token,token producer 以 Authorization: Bearer 送出,值不進任何輸出;沿用 T004 的「應該存在一個賀卡」;每個 Scenario 都有紅燈證據(US3-BE-24 在路由還不存在時,紅燈來自情境結束檢查 E1:404 的本文不合契約)
-- [ ] T014 🟢 /bdd Green:在 `app/routes/admin_api.py`(新檔,AdminGuard 以 hmac.compare_digest 比對)、`app/services/card_service.py`(新檔,T005 建立)、`app/repos/cards.py`(新檔,T005 建立)、`app/main.py`(新檔,T005 建立) 讓這個檔全綠;另照 plan.md Q68(先採用 b)補上沒有 Scenario 驗的 ADMIN_CREDENTIAL_INVALID 與 ADMIN_TOKEN 未設定時一律拒絕;另照 Q75 補上要下架的識別碼不存在時回 404 `CARD_NOT_FOUND`(spec.md US3 驗收情境 4)
-- [ ] T015 🔵 /bdd Refactor:範圍限 `app/`、`tests/backend/`
+- [x] T013 🔴 /bdd Red:在 `tests/backend/steps/isa.py`(新檔,T004 建立)、`tests/backend/environment.py`(新檔,T004 建立) 寫這個檔的 Step Definition:When「(No Actor) 站長下架一張卡, call table:」、When「(UID="$站長.token") 站長下架一張卡, call table:」、Then「站長下架一張卡(200)回應, with table:」、Then「站長下架一張卡(401)回應, with table:」;每個情境開始時把測試用 app 工廠亂數產生的 ADMIN_TOKEN 存進 SpecFormula 變數 站長.token,token producer 以 Authorization: Bearer 送出,值不進任何輸出;沿用 T004 的「應該存在一個賀卡」;每個 Scenario 都有紅燈證據(US3-BE-24 在路由還不存在時,紅燈來自情境結束檢查 E1:404 的本文不合契約)
+- [x] T014 🟢 /bdd Green:在 `app/routes/admin_api.py`(新檔,AdminGuard 以 hmac.compare_digest 比對)、`app/services/card_service.py`(新檔,T005 建立)、`app/repos/cards.py`(新檔,T005 建立)、`app/main.py`(新檔,T005 建立) 讓這個檔全綠;另照 plan.md Q68(先採用 b)補上沒有 Scenario 驗的 ADMIN_CREDENTIAL_INVALID 與 ADMIN_TOKEN 未設定時一律拒絕;另照 Q75 補上要下架的識別碼不存在時回 404 `CARD_NOT_FOUND`(spec.md US3 驗收情境 4)
+- [x] T015 🔵 /bdd Refactor:範圍限 `app/`、`tests/backend/`
 
 ---
 
