@@ -191,9 +191,9 @@
 - ⚙ `specs/truth/contracts/card.openapi.yaml` § `paths./.get`、`paths./c/{cardId}.get`、`paths./api/cards.post`、`paths./api/cards/{cardId}/views.post`、`paths./api/admin/cards/{cardId}/takedown.post`;`ui/index.html` § `#share-url`、`.notice-error`;`ui/card.html` § `#hb`、`#open`、`#card`、`#views`、`#reply`、`.safety-notice`、`[data-state="removed"]`、`[data-state="expired"]`
 - 📎 `spec.md` § 使用者故事 1 - 做一張羊年賀卡並傳給對方打開(優先順序:P1)、使用者故事 2 - 收到卡的人一鍵回一張(優先順序:P2)、使用者故事 3 - 站長緊急下架惡意卡(優先順序:P1);`plan.md` § Q41
 
-- [ ] T025 🔴 /bdd Red:在 `tests/acceptance/environment.py`(新檔)、`tests/acceptance/steps/旅程.py`(新檔) 照 specs/truth/features/frontend/dsl.md 與 specs/truth/features/backend/dsl.md(只讀的規格檔,不加反引號)「展開說明」001 那一節的換法寫這個檔的 Step Definition:畫面動作沿用 T016、T019、T022 的前端共用動作與情境結束檢查,LINE 預覽以 HTTP 抓卡片頁讀 head 區、回卡數讀 SQLite、站長下架以 APIRequestContext 帶 Bearer;Background 只確認 migration 寫好的節日與模板,不寫入(Q41)。整個檔的 5 條旅程都會被 T005、T008、T011、T014、T017、T020、T023 做到,寫成對照組:每條旅程先執行確認通過,再暫時放入第一種錯誤實作確認斷言失敗後撤回(旅程1:回一張送出不帶 replyToCardId;旅程2:防釣魚判斷前不把全形轉半形;旅程3:每分鐘視窗改成 2 分鐘;旅程4:已被移除頁的 og:title 仍是原卡標題;旅程5:卡片狀態不判斷已過期)
-- [ ] T026 🟢 /bdd Green:這個檔由前面的 phase 做到,確認 `app/services/card_service.py`(新檔,T005 建立)、`app/routes/pages.py`(新檔,T008 建立)、`app/static/app.js`(新檔,T017 建立) 不需要為它改程式碼;紅燈時若有 Scenario 其實沒有通過,才在 `app/services/card_service.py`(新檔,T005 建立)、`app/routes/pages.py`(新檔,T008 建立)、`app/static/app.js`(新檔,T017 建立) 只寫讓它通過的程式碼
-- [ ] T027 🔵 /bdd Refactor:範圍限 `tests/acceptance/`
+- [x] T025 🔴 /bdd Red:在 `tests/acceptance/environment.py`(新檔)、`tests/acceptance/steps/旅程.py`(新檔) 照 specs/truth/features/frontend/dsl.md 與 specs/truth/features/backend/dsl.md(只讀的規格檔,不加反引號)「展開說明」001 那一節的換法寫這個檔的 Step Definition:畫面動作沿用 T016、T019、T022 的前端共用動作與情境結束檢查,LINE 預覽以 HTTP 抓卡片頁讀 head 區、回卡數讀 SQLite、站長下架以 APIRequestContext 帶 Bearer;Background 只確認 migration 寫好的節日與模板,不寫入(Q41)。整個檔的 5 條旅程都會被 T005、T008、T011、T014、T017、T020、T023 做到,寫成對照組:每條旅程先執行確認通過,再暫時放入第一種錯誤實作確認斷言失敗後撤回(旅程1:回一張送出不帶 replyToCardId;旅程2:防釣魚判斷前不把全形轉半形;旅程3:每分鐘視窗改成 2 分鐘;旅程4:已被移除頁的 og:title 仍是原卡標題;旅程5:卡片狀態不判斷已過期)
+- [x] T026 🟢 /bdd Green:這個檔由前面的 phase 做到,確認 `app/services/card_service.py`(新檔,T005 建立)、`app/routes/pages.py`(新檔,T008 建立)、`app/static/app.js`(新檔,T017 建立) 不需要為它改程式碼;紅燈時若有 Scenario 其實沒有通過,才在 `app/services/card_service.py`(新檔,T005 建立)、`app/routes/pages.py`(新檔,T008 建立)、`app/static/app.js`(新檔,T017 建立) 只寫讓它通過的程式碼
+- [x] T027 🔵 /bdd Refactor:範圍限 `tests/acceptance/`
 
 **Checkpoint**: 〈端點〉表每一列的「資料夾 Runner」與「回歸」都全綠
 
