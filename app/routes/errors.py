@@ -40,6 +40,9 @@ MESSAGES = {
     "HUMAN_CHECK_FAILED": "人機驗證沒有通過,請重新驗證後再送出",
     "HUMAN_CHECK_MISCONFIGURED": "人機驗證暫時無法使用,請稍後再試",
     "HUMAN_CHECK_UNAVAILABLE": "人機驗證暫時無法使用,請稍後再試",
+    "CARD_NOT_FOUND": "找不到這張卡",
+    "CARD_REMOVED": "這張卡已被移除",
+    "CARD_EXPIRED": "這張卡已過期",
 }
 
 STATUS = {
@@ -63,6 +66,9 @@ STATUS = {
     "HUMAN_CHECK_FAILED": 403,
     "HUMAN_CHECK_MISCONFIGURED": 500,
     "HUMAN_CHECK_UNAVAILABLE": 503,
+    "CARD_NOT_FOUND": 404,
+    "CARD_REMOVED": 410,
+    "CARD_EXPIRED": 410,
 }
 
 

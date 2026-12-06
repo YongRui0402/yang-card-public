@@ -47,3 +47,9 @@ def create_card(
     if card.reply_to_card_id is not None:
         content["replyToCardId"] = card.reply_to_card_id
     return JSONResponse(status_code=201, content=content, headers={"Location": share_url, "Cache-Control": "no-store"})
+
+
+@router.post("/api/cards/{card_id}/views", operation_id="recordCardView")
+def record_card_view(request: Request, card_id: str) -> JSONResponse:
+    views = request.app.state.card_service.record_view(card_id)
+    return JSONResponse(content={"views": views}, headers={"Cache-Control": "no-store"})

@@ -85,6 +85,17 @@ class CardService:
             return CardLookup(None, None)
         return CardLookup(card, card.status(self._clock.now()))
 
+    def record_view(self, card_id: str) -> int:
+        """只有正常狀態的卡才加瀏覽數;找不到、已被移除與已過期各丟對應的錯誤碼,瀏覽數不變。"""
+        lookup = self.open_card(card_id)
+        if lookup.card is None:
+            raise RequestRejected("CARD_NOT_FOUND")
+        if lookup.status is CardStatus.REMOVED:
+            raise RequestRejected("CARD_REMOVED")
+        if lookup.status is CardStatus.EXPIRED:
+            raise RequestRejected("CARD_EXPIRED")
+        return self._cards.increment_views(card_id)
+
     def _check_reply_target(self, card_id: str, now) -> None:
         original = self._cards.find(card_id)
         if original is None:

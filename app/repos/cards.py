@@ -49,3 +49,10 @@ class CardRepo:
                     "created_at": format_time(card.created_at),
                 },
             )
+
+    def increment_views(self, card_id: str) -> int:
+        """瀏覽數加 1 並回傳加完的值。"""
+        with self._engine.begin() as connection:
+            return connection.execute(
+                text("UPDATE cards SET views = views + 1 WHERE card_id = :id RETURNING views"), {"id": card_id}
+            ).scalar_one()
