@@ -44,6 +44,8 @@ ERRORS = {
     "CARD_NOT_FOUND": (404, "找不到這張卡"),
     "CARD_REMOVED": (410, "這張卡已被移除"),
     "CARD_EXPIRED": (410, "這張卡已過期"),
+    "ADMIN_CREDENTIAL_MISSING": (401, "沒有站長權限"),
+    "ADMIN_CREDENTIAL_INVALID": (403, "沒有站長權限"),
 }
 
 
