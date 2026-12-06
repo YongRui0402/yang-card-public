@@ -12,8 +12,8 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="羊.tw">
   <link rel="stylesheet" href="/static/style.css">
-{% if card %}
   <script src="/static/art.js" defer></script>
+{% if card %}
   <script src="/static/app.js" defer></script>
 {% endif %}
 </head>
@@ -68,8 +68,16 @@
   </main>
 </body>
 {% else %}
-<body>
-  <h1>{{ heading }}</h1>
+<!-- 已被移除、已過期、找不到(getCardPage 的 x-page-states):收起來的紅包或空紅包,只有提示與做新卡的入口;
+     不帶出原卡的任何文字。已被移除、已過期回 200,找不到回 404。 -->
+<body data-current="{{ state }}">
+  <main class="page card-page">
+    <section class="message-page" data-state="{{ state }}">
+      <div data-art="{{ 'envelope-empty' if state == 'not-found' else 'envelope-closed' }}"></div>
+      <h1>{{ heading }}</h1>
+      <a class="btn-gold" href="/">做一張新的</a>
+    </section>
+  </main>
 </body>
 {% endif %}
 </html>

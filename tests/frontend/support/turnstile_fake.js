@@ -10,15 +10,17 @@
  *   getResponse(id)     回 input 目前的值(沒有時回 undefined,和真元件一樣)。
  *   remove(id)          移除 input,之後不再給 token。
  *
- * 【觀察紀錄,誠實寫明】T016 要求寫替身之前先在真的 Chromium 以官方測試 sitekey(量測護欄 P3)跑一次真的 Turnstile,
- * 看 render 之後 callback 與 cf-turnstile-response 欄位出現的先後、reset 之後再給 token 的先後,以及回一張帶 replyTo 進做卡頁(導頁)、
- * 重新整理、送出被拒(400、429)之後重新取 token 的順序。這一段執行時的限制是「不連外網(Turnstile 一律假驗證器)」,
- * 所以那次真元件探針【沒有做】;下面的順序是照 dsl.md 的描述寫的,不是實測值:
- *   1. render:欄位先有值,callback 後呼叫(同一個事件迴圈裡)。
- *   2. reset:欄位先清空,再給新 token、再呼叫 callback。
- *   3. 導頁、重新整理:新頁面重新載入 api.js,從 render 重新開始(token 不跨頁)。
- *   4. 送出被拒(400、429)之後:產品碼自己呼叫 reset,token 重新取得。
- * 真元件的實際先後尚待實測(已列入回報的待決問題),不進任何 Scenario。
+ * 【觀察紀錄】Q79 的一次性探針(2026-12-07,本機 Playwright Chromium,載入官方 api.js?render=explicit,
+ * 配官方公開測試 sitekey 1x00000000000000000000AA,不連正式金鑰、不改 Cloudflare 設定;探針放 session 暫存區,不進 repo),
+ * 結果(plan.md Q80)和這份替身的順序一致,下面四點是實測值:
+ *   1. render:容器裡立刻有一個空的 cf-turnstile-response 欄位,約 1.7 秒後欄位先有值、callback 後觸發。
+ *   2. reset:欄位同步清空,約 1.7 秒後再給 token、再呼叫 callback(值先、callback 後)。
+ *   3. 導頁、重新整理:新頁面重新載入 api.js,從 render 重來(token 不跨頁)。
+ *   4. 測試 token 就是 XXXX.DUMMY.TOKEN.XXXX。
+ * 和替身的差別只有時間:真元件約 1.7 秒、這份替身在下一個事件迴圈;順序一致,不改替身。
+ * 另外探針發現:頁面有 id="turnstile" 的元素時,api.js 沒載入(被擋或斷線)的情況下 window.turnstile 是那個元素,
+ * 產品碼判斷是否載入要用 typeof window.turnstile?.render !== "function"(app/static/app.js,Q80,沒有 Scenario 驗)。
+ * 送出被拒(400、429)之後重新取 token,是產品碼自己呼叫 reset,探針沒有單獨量這一步,照 dsl.md 描述。
  */
 (function () {
   var TOKEN = "XXXX.DUMMY.TOKEN.XXXX";

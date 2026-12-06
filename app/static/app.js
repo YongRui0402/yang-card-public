@@ -151,7 +151,8 @@
     const startHumanCheck = () => {
       token = null;
       setCheckText(false, "人機驗證中…");
-      if (typeof turnstile === "undefined") return;
+      // 頁面有 id="turnstile" 的元素時,api.js 沒載入(被擋或斷線),window.turnstile 會是那個元素,不能只看 typeof 是不是 undefined(001-Q80)
+      if (typeof window.turnstile?.render !== "function") return;
       if (widgetId === null) {
         widgetId = turnstile.render("#turnstile", {
           sitekey: form.dataset.sitekey,

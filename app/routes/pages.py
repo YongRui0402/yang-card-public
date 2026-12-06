@@ -51,15 +51,15 @@ def page_context(lookup: CardLookup, settings: Settings) -> dict[str, object]:
     site_image = base_url + SITE_IMAGE
     if lookup.card is None:
         return {"title": "羊.tw 賀卡", "heading": "找不到這張卡", "description": NEW_CARD_NOTICE,
-                "image": site_image, "url": None}
+                "image": site_image, "url": None, "state": "not-found"}
     card = lookup.card
     share_url = settings.share_url(card.card_id)
     if lookup.status is CardStatus.REMOVED:
         return {"title": "這張卡已被移除", "heading": "這張卡已被移除", "description": NEW_CARD_NOTICE,
-                "image": site_image, "url": share_url}
+                "image": site_image, "url": share_url, "state": "removed"}
     if lookup.status is CardStatus.EXPIRED:
         return {"title": "羊.tw 賀卡", "heading": "這張卡已過期", "description": NEW_CARD_NOTICE,
-                "image": site_image, "url": share_url}
+                "image": site_image, "url": share_url, "state": "expired"}
     title = f"{card.from_name}給{card.to_name}的{card.template.festival.name}賀卡"
     return {"title": title, "heading": title, "description": CARD_NOTICE,
             "image": base_url + card.template.preview_image, "url": share_url, "card": card}
