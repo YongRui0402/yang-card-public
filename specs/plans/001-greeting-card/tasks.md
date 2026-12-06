@@ -178,7 +178,7 @@
 - 📎 `spec.md` § FR-005、FR-006、FR-008、FR-011、FR-015、FR-017;`research.md` § R8;`plan.md` § Q36、Q53、Q54、Q56、Q58、Q60、Q61、Q62、Q67、Q68
 
 - [ ] T022 🔴 /bdd Red:在 `tests/frontend/steps/卡片頁.py`(新檔,T019 建立)、`tests/frontend/steps/畫面文字.py`(新檔,T016 建立)(「看到 "{提示}"」擴充到卡片頁的三種提示頁) 寫這個檔的 Step Definition:Given「"{訪客}" 已打開 "{卡片名稱}" 的卡」、Given「"{卡片名稱}" 的卡已經 "{變成}"」、When「"{訪客}" 拆開紅包」、When「"{訪客}" 打開 "{卡片名稱}" 的卡」、Then「"{訪客}" 看到模板 "{模板}" 的卡,寫著:」、Then「卡片下方寫著 "{提示}"」、Then「"{訪客}" 看到這張卡的瀏覽數是 {次數}」、Then「"{訪客}" 看到可以按的 "{按鈕}"」、Then「"{訪客}" 看到做新卡的入口」、Then「"{訪客}" 沒有看到 "{按鈕}"」、Then「"{訪客}" 沒有看到下列卡片文字:」、Then「"{卡片名稱}" 的卡瀏覽數仍是 {次數},這次打開沒有記瀏覽」;沿用 T016 的前置與 T019 的「已拆開」;其餘 Scenario 都有紅燈證據。`@001-US1-FE-14`、`@001-US1-FE-15`、`@001-US1-FE-16`、`@001-US2-FE-29` 會被 T017 做到(US2-FE-02 的前置已經要求拆開後記瀏覽、顯示加完的瀏覽數並能按回一張),寫成對照組:先執行確認通過,再暫時放入第一種錯誤實作確認斷言失敗後撤回(US1-FE-14、US1-FE-15、US1-FE-16:#views 顯示拆開前的瀏覽數,不用記瀏覽回應的 views;US2-FE-29:拆開後回一張連結維持隱藏)
-- [ ] T023 🟢 /bdd Green:在 `app/templates/card.html`(新檔,T008 建立)、`app/static/app.js`(新檔,T017 建立)、`app/static/style.css`(新檔,T017 建立)、`app/routes/pages.py`(新檔,T008 建立) 讓這個檔全綠;另照 plan.md Q68(先採用 b)補上沒有 Scenario 驗、照原型做的找不到頁與 views-offline 狀態(Q36)
+- [ ] T023 🟢 /bdd Green:在 `app/templates/card.html`(新檔,T008 建立)、`app/static/app.js`(新檔,T017 建立)、`app/static/style.css`(新檔,T017 建立)、`app/routes/pages.py`(新檔,T008 建立) 讓這個檔全綠;另照 Q80 把 `app/static/app.js` 判斷 Turnstile 是否載入的條件改成 `typeof window.turnstile?.render !== "function"`(不寫測試),並把 Q79 探針結果回填到 `tests/frontend/support/turnstile_fake.js` 的檔頭註解;另照 plan.md Q68(先採用 b)補上沒有 Scenario 驗、照原型做的找不到頁與 views-offline 狀態(Q36)
 - [ ] T024 🔵 /bdd Refactor:範圍限 `app/templates/`、`app/static/`、`app/routes/`、`tests/frontend/`
 
 ---
