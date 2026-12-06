@@ -1,0 +1,10 @@
+# 落點:repo 的 deploy/Dockerfile.dockerignore(BuildKit 對 deploy/Dockerfile 專用的 ignore 檔)。
+# build context 是 repo 根目錄;只放 Dockerfile 會 COPY 的檔進去,.env、specs/、tests/ 與 .git 都不送進 build。
+*
+!pyproject.toml
+!uv.lock
+!app/
+!deploy/start.sh
+!deploy/cloudflared.yml
+**/__pycache__
+**/*.pyc

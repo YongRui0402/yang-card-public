@@ -1,0 +1,48 @@
+# 正式部署設定(Fly.io Free plan)。
+# 落點:repo 根目錄的 fly.toml;由 GitHub Actions 執行 `flyctl deploy --remote-only --ha=false`(見 deploy.yml)。
+# x-source:S6(E6 部署與網路)依 spec.md、plan.md、research.md R1/R3/R5 與 contracts/card.openapi.yaml、contracts/turnstile.openapi.yaml 產出。
+#
+# 這份檔刻意「不」宣告 [http_service] 與 [[services]]:
+#   Fly 不配公開 IP、Fly Proxy 不轉任何流量進來,*.fly.dev 打不進這台 Machine;
+#   唯一的入口是同一台 Machine 裡的 cloudflared(Cloudflare Tunnel,只往外連)(NFR-011)。
+#   之後任何人想加 [http_service] 都會讓源站可以繞過 Cloudflare,
+#   而建卡的來源取自 CF-Connecting-IP(research R5、plan.md Q8),繞過 Cloudflare 的請求可以偽造這個標頭。
+#
+# 密鑰一律用 `fly secrets set` 注入(TURNSTILE_SECRET、ADMIN_TOKEN、SOURCE_HASH_KEY、TUNNEL_TOKEN),不寫在這裡。
+# 隨環境而變的公開設定(PUBLIC_BASE_URL、TURNSTILE_SITEKEY)由 deploy.yml 以 `--env` 從 GitHub Actions variables 帶入。
+
+app = "yang-card"
+primary_region = "nrt"
+kill_signal = "SIGTERM"
+kill_timeout = 10
+swap_size_mb = 512
+
+[build]
+  dockerfile = "deploy/Dockerfile"
+
+[env]
+  # 同一台 Machine 裡只有 cloudflared 連得到 app;app 只聽 loopback。
+  APP_HOST = "127.0.0.1"
+  APP_PORT = "8080"
+  # SQLite(WAL)放在下面掛載的 volume(research R3、NFR-005)。
+  DATABASE_URL = "sqlite:////data/yang-card.db"
+  # 1 = 啟動 cloudflared,且缺任何一個必要的設定就拒絕啟動(見 start.sh)。
+  RUN_TUNNEL = "1"
+
+# 單一 shared-cpu-1x 256MB Machine(research R1);swap 補 uvicorn + cloudflared 的記憶體尖峰。
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
+
+# 1 GB volume,每日快照保留 14 天(research R3、techstack.md)。
+[mounts]
+  source = "card_data"
+  destination = "/data"
+  initial_size = "1gb"
+  scheduled_snapshots = true
+  snapshot_retention = 14
+
+# start.sh 在 app 或 cloudflared 任一個結束、或自我健康檢查連續失敗時以非 0 結束,
+# 由 Fly 重新啟動這台 Machine;沒有公開服務就沒有 Fly Proxy 的健康檢查可用(見待決問題)。
+[[restart]]
+  policy = "always"

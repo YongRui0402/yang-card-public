@@ -1,0 +1,24 @@
+# 落點:repo 的 deploy/cloudflared.yml;image 裡是 /etc/cloudflared/config.yml(start.sh 以 --config 指定)。
+# x-source:S6(E6 部署與網路)依 research R1、R5、R7 與 contracts/card.openapi.yaml 產出。
+#
+# Cloudflare Tunnel 是這個網站唯一的入口(NFR-011):cloudflared 只往外連 Cloudflare,源站不開任何往內的 port。
+# Tunnel 的身分取自環境變數 TUNNEL_TOKEN(正式環境用 `fly secrets` 注入);這份檔不含憑證,也不寫網域。
+# 這份 ingress 只在 Tunnel 是「本機設定」(locally-managed)時生效;
+# 若 Tunnel 改在 Cloudflare dashboard 管理(remotely-managed),dashboard 上的 Public Hostname 必須同樣指向 http://127.0.0.1:8080。
+#
+# Cloudflare 端要一起做的設定(不在 repo,由站長在 Cloudflare dashboard 手動設定,這裡留作清單):
+#   1. DNS:把選定的 羊.tw 子網域以 proxied CNAME 指到這個 Tunnel(<tunnel-id>.cfargotunnel.com);不加任何指向 Fly 的 A/AAAA 紀錄。
+#   2. SSL/TLS:Always Use HTTPS 開啟、Minimum TLS 1.2(NFR-011)。
+#   3. 快取:不要對 `/` 與 `/c/*` 加 Cache Everything 之類的快取規則;卡片頁回 `Cache-Control: no-store`,
+#      Cloudflare 照原站標頭不快取,下架下一個請求就生效(NFR-008、SC-008);靜態檔照 Cloudflare 預設依副檔名快取。
+#   4. WAF rate limiting(免費方案 1 條):只套在 `POST /api/cards`,門檻比 app 的每分鐘 5 張寬,只擋明顯的洪水流量(research R5)。
+#   5. Turnstile widget 的 Hostname 設成選定的子網域;app 不比對 siteverify 回應的 hostname(plan.md Q3)。
+
+no-autoupdate: true
+metrics: 127.0.0.1:20241
+loglevel: info
+
+ingress:
+  # 只有一條、不限主機名稱:這個 Tunnel 收到的請求全部轉給同一台 Machine 的 app。
+  # port 與 fly.toml / compose.yaml 的 APP_PORT 一致。
+  - service: http://127.0.0.1:8080
