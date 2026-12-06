@@ -13,12 +13,11 @@ from urllib.parse import urlsplit
 from behave import given, then, when
 
 from tests.frontend.support import 卡片頁
-from tests.frontend.support.世界 import ABSENT_MS, WAIT_MS, card_row, wait_or_stall
+from tests.frontend.support.世界 import ABSENT_MS, TEMPLATE_IDS, WAIT_MS, card_row, wait_or_stall
 from tests.frontend.support.做卡頁 import goto
 from tests.frontend.support.卡片頁 import PREFIX, card_views, count_visible, text_of, view_posts
 from tests.frontend.support.伺服器 import TAIPEI
 
-TEMPLATE_IDS = {"羊咩咩拜年": "yang-mimi", "金羊納福": "golden-yang", "三羊開泰": "three-yang"}
 STATES = ('#hb:visible, [data-state="removed"]:visible, [data-state="expired"]:visible, '
           '[data-state="not-found"]:visible')
 OPENED = '#views:visible, .views[data-state="views-offline"]:visible'
@@ -53,12 +52,9 @@ def step_card_became(context, card_name: str, becomes: str) -> None:
     world = context.world
     card_id = world.card_id(card_name)
     if becomes == "被站長下架":
-        server = world.server
-        # 站長憑證只放進 Authorization 標頭,不印、不寫進任何紀錄
-        response = server._admin.post(f"/api/admin/cards/{card_id}/takedown",
-                                      headers={"Authorization": f"Bearer {server._admin_token}"})
-        if response.status != 200:
-            raise AssertionError(f"{PREFIX}站長下架 {card_name} 回 {response.status},應為 200")
+        status = world.server.takedown(card_id)
+        if status != 200:
+            raise AssertionError(f"{PREFIX}站長下架 {card_name} 回 {status},應為 200")
         removed = card_row(world, card_id)[6]
         if removed != 1:
             raise AssertionError(f"{PREFIX}cards.removed 是 {removed},應為 1")

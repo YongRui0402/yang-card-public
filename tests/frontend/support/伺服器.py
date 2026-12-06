@@ -103,6 +103,13 @@ class TestServer:
             raise AssertionError(f"GET /__test__/clock 回 {response.status},應為 200")
         return datetime.fromisoformat(response.json()["now"])
 
+    # --- 站長操作 ---
+    def takedown(self, card_id: str) -> int:
+        """站長下架;憑證只放進 Authorization 標頭,不印、不寫進任何紀錄。回傳狀態碼。"""
+        response = self._admin.post(f"/api/admin/cards/{card_id}/takedown",
+                                    headers={"Authorization": f"Bearer {self._admin_token}"})
+        return response.status
+
     # --- 資料庫 ---
     def query(self, sql: str, **params) -> list[tuple]:
         with self.engine.connect() as connection:
