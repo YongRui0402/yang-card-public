@@ -87,6 +87,7 @@ sequenceDiagram
     participant Pg as pages
     participant Api as card_api
     participant Svc as CardService
+    participant TR as TemplateRepo
     participant CR as CardRepo
     participant Clk as Clock
     participant C as Card
@@ -107,6 +108,10 @@ sequenceDiagram
     Api-->>P2: 200 views
     P3->>Pg: get_make_card_page(replyTo)
     Pg->>Svc: form = get_make_card_form(replyTo)
+    Svc->>Clk: now = now()
+    Svc->>TR: festival = current_festival()
+    Svc->>TR: templates = list_templates(festival_id)
+    Note over Svc,TR: ended = festival.is_ended(now);沒帶 replyTo 時到這裡就回 form
     Svc->>CR: original = find(replyTo)
     Svc->>C: status = status(now)
     Note over Svc: NORMAL 才預填 給誰 = 原卡的從誰、從誰 = 原卡的給誰,其他一律忽略 replyTo(§3.3 力1)
@@ -349,11 +354,27 @@ classDiagram
         +public_base_url String
         +database_url String
         +from_env() Settings
+        +share_url(String card_id) String
     }
     class pages {
         <<新增 module>>
         +get_make_card_page(String replyTo) HTMLResponse
         +get_card_page(String cardId) HTMLResponse
+        +make_card_headers(String reply_to) Dict
+        +page_context(CardLookup lookup, Settings settings) Dict
+    }
+    class testing {
+        <<新增 module>>
+        +build_test_app(String database_url) TestApp
+        +mount_clock_endpoints(TestApp test_app) void
+        +create_test_app() FastAPI
+    }
+    class TestApp {
+        <<新增>>
+        +app FastAPI
+        +clock Clock
+        +verifier FakeHumanVerifier
+        +errors List~BaseException~
     }
     class card_api {
         <<新增 module>>
@@ -438,20 +459,27 @@ classDiagram
     class Festival
     class card_text
     class HumanVerifier
+    class FakeHumanVerifier
     class CardRepo
     class TemplateRepo
     class CreationLogRepo
     main ..> Settings
     main ..> CardService : 建立並注入
-    main ..> AdminGuard : 建立並注入
     main ..> RateLimiter : 建立並注入
     main ..> errors
+    testing ..> main : create_app
+    testing ..> Settings
+    testing ..> Clock
+    testing ..> FakeHumanVerifier
+    testing ..> TestApp
+    TestApp --> Clock : clock
+    TestApp --> FakeHumanVerifier : verifier
     pages ..> CardService
     pages ..> Settings
     card_api ..> CardService
     card_api ..> CreateCardRequest
     card_api ..> CreateCardCommand
-    admin_api ..> AdminGuard
+    admin_api ..> AdminGuard : 每次請求建立
     admin_api ..> CardService
     errors ..> RequestRejected
     AdminGuard ..> RequestRejected
@@ -480,10 +508,14 @@ classDiagram
 - `CardService.create_card` 依契約的 ②~⑥ 順序檢查(①在 `card_api`),遇到第一個不過就丟 `RequestRejected`;`turnstileToken` 空白時在⑥的開頭丟 `HUMAN_CHECK_REQUIRED`,不呼叫驗證器;建卡成功才 `rate_limiter.record`
 - `CardService.open_card` 找不到時回 `CardLookup(card=None, status=None)`;`pages.get_card_page` 依 `status` 選頁面與 Open Graph,找不到回 404 頁
 - `errors.to_response` 依錯誤碼對到契約的 HTTP 狀態(400、401、403、404、409、410、429、500、503)與 `x-messages` 的訊息;`FESTIVAL_ENDED` 的訊息用 `festival_name` 組成「羊年賀卡活動已結束」;429 帶 `Retry-After`
-- `shareUrl`、`og:url`、`og:image` 的主機取自 `Settings.public_base_url`,不取請求的 `Host` 標頭
+- `shareUrl`、`og:url`、`og:image` 的主機取自 `Settings.public_base_url`,不取請求的 `Host` 標頭;`Settings.share_url(card_id)` 組出分享連結 `<public_base_url>/c/<card_id>`,`card_api.create_card` 與 `pages.page_context` 都用它
+- `pages.make_card_headers(reply_to)` 組做卡頁的回應標頭:帶 `replyTo` 才送 `X-Robots-Tag: noindex`;`pages.page_context(lookup, settings)` 依 `CardLookup` 的狀態決定卡片頁的標題、描述、預覽圖與分享連結,只有正常的卡帶出卡面內容,已被移除、已過期與找不到不帶原卡文字
 - `Settings.from_env()` 讀環境變數 `ADMIN_TOKEN`、`TURNSTILE_SECRET`、`TURNSTILE_SITEKEY`、`SOURCE_HASH_KEY`、`PUBLIC_BASE_URL`、`DATABASE_URL`;`ADMIN_TOKEN` 未設定時是 `None`,`AdminGuard` 一律回憑證不符(Q11)
+- `AdminGuard` 不由 `main` 建立:`admin_api.takedown_card` 每次請求以 `create_app` 收到的 `Settings.admin_token` 建立一個 `AdminGuard` 再呼叫 `check`
 - `Settings.turnstile_sitekey` 是 Turnstile 前端元件的 sitekey(公開值,隨環境而變),正式模式必填,缺少時由部署的啟動檢查拒絕啟動(Q23);`pages.get_make_card_page` 從 `create_app` 收到的 `Settings` 取出它交給做卡頁範本,範本只在節日進行中輸出 Turnstile 元件時用到(001-NFR-007);測試建 `Settings` 時用 `turnstile.openapi.yaml` 的測試 sitekey(techstack 量測護欄 P3)
+- `main.create_app` 除了掛路由,也掛載 `/static`(`app/static/`,E1 前端的靜態檔,見 §5.1)
 - `main.create_production_app()` 以 `Settings.from_env()`、`Clock()`、`TurnstileVerifier` 呼叫 `create_app`,給 `uvicorn --factory app.main:create_production_app` 用;測試以 `create_app(settings, clock, FakeHumanVerifier())` 建 app,`clock` 交給 SpecFormula bridge 推進時間
+- 測試組裝在 `app/testing.py`:`build_test_app(database_url, …)` 以測試用 `Settings`(測試 sitekey、亂數的 `ADMIN_TOKEN` 與 `SOURCE_HASH_KEY`)、`Clock` 與 `FakeHumanVerifier` 呼叫 `create_app`、套 migration,回傳 `TestApp`(app、clock、verifier 與未處理例外的清單),後端 Behave 直接呼叫它;`create_test_app()` 從環境變數讀設定後呼叫 `build_test_app`,再以 `mount_clock_endpoints` 掛 `GET`、`POST /__test__/clock`(讀回與設定時鐘),給前端與量測以 `uvicorn --factory app.testing:create_test_app` 啟動。只有測試組裝掛時鐘端點,正式的 `create_production_app` 不掛,打這兩條路徑回 404(T035 量過)
 
 ---
 
@@ -495,8 +527,8 @@ classDiagram
 |---|---|---|---|---|---|
 | 模1 | card domain | `app/domain/` | L0 | 核心競爭力:卡片的狀態判斷(正常、已被移除、已過期,已被移除優先)、節日是否結束、欄位必填與長度、防釣魚文字規則;不依賴 I/O(001-FR-003、001-FR-004、001-FR-008、001-FR-009、001-FR-014、001-FR-017) | Card、CardStatus、Template、Festival、FieldViolation、card_text、contact_info |
 | 模2 | human check | `app/verify/` | L1 | 豐富的選項:人機驗證的實作可以抽換,正式環境用 Turnstile、測試用假驗證器(001-NFR-007;001-R4) | HumanVerifier、HumanCheckResult、TurnstileVerifier、FakeHumanVerifier |
-| 模3 | storage | `app/repos/`(migration 在 `app/db/migrations/`) | L1 | 豐富的選項:資料存放的實作(SQLite + SQLAlchemy Core),換資料庫只動這個模組(001-NFR-005、001-NFR-012;001-R3) | CardRepo、TemplateRepo、CreationLogRepo |
-| 模4 | application | `app/routes/`、`app/services/`、`app/main.py` | L3 | 應用:這個網站的 HTTP 介面(頁面、API、錯誤碼與訊息、站長憑證)、建卡、看卡、記瀏覽、下架的用例流程與檢查順序、速率限制、時鐘與組裝(001-FR-002、001-FR-005、001-FR-006、001-FR-010~001-FR-012、001-FR-015~001-FR-017、001-NFR-001、001-NFR-006~001-NFR-010、001-NFR-012) | main、Settings、pages、card_api、admin_api、errors、CreateCardRequest、AdminGuard、CardService、CreateCardCommand、MakeCardForm、CardLookup、RequestRejected、RateLimiter、Clock |
+| 模3 | storage | `app/repos/`、`app/db/`(含連線與 migration 的 `migrate.py`、migration 檔的 `migrations/`) | L1 | 豐富的選項:資料存放的實作(SQLite + SQLAlchemy Core),換資料庫只動這個模組(001-NFR-005、001-NFR-012;001-R3) | CardRepo、TemplateRepo、CreationLogRepo |
+| 模4 | application | `app/routes/`、`app/services/`、`app/main.py`、`app/settings.py`、`app/testing.py` | L3 | 應用:這個網站的 HTTP 介面(頁面、API、錯誤碼與訊息、站長憑證)、建卡、看卡、記瀏覽、下架的用例流程與檢查順序、速率限制、時鐘與組裝(001-FR-002、001-FR-005、001-FR-006、001-FR-010~001-FR-012、001-FR-015~001-FR-017、001-NFR-001、001-NFR-006~001-NFR-010、001-NFR-012) | main、Settings、pages、card_api、admin_api、errors、CreateCardRequest、AdminGuard、CardService、CreateCardCommand、MakeCardForm、CardLookup、RequestRejected、RateLimiter、Clock、testing、TestApp |
 
 - 抽象放在較穩定的模組:`HumanVerifier` 與 `HumanCheckResult` 在 L1 的 human check,由同模組的 `TurnstileVerifier`、`FakeHumanVerifier` 實作,L3 的 `CardService` 只依賴介面;`CardStatus` 在 L0 的 card domain
 - 頁面範本(`app/templates/`)與靜態檔(`app/static/`)屬 E1 前端,不在本表;`pages` 只決定用哪一份範本、交給它哪些值
