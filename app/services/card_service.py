@@ -22,6 +22,12 @@ HUMAN_CHECK_ERRORS = {
 
 
 @dataclass(frozen=True)
+class CardLookup:
+    card: Card | None
+    status: CardStatus | None
+
+
+@dataclass(frozen=True)
 class CreateCardCommand:
     template_id: str
     to_name: str
@@ -72,6 +78,12 @@ class CardService:
         self._cards.insert(card)
         self._rate_limiter.record(command.source_ip)
         return card
+
+    def open_card(self, card_id: str) -> CardLookup:
+        card = self._cards.find(card_id)
+        if card is None:
+            return CardLookup(None, None)
+        return CardLookup(card, card.status(self._clock.now()))
 
     def _check_reply_target(self, card_id: str, now) -> None:
         original = self._cards.find(card_id)
