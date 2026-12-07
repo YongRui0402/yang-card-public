@@ -1,8 +1,10 @@
 # 落點:repo 的 .github/workflows/deploy.yml。
 # x-source:S6(E6 部署與網路)依 research R1、R2 與 techstack.md「交付」產出。
 #
-# push 到 main 時先跑 BDD 測試,過了才以 `flyctl deploy` 部署到 Fly.io(單一 Machine,--ha=false)。
-# 密鑰:FLY_API_TOKEN、SPECFORMULA_READ_TOKEN 只放 GitHub Actions secrets;
+# push 到 main 時先跑前端 BDD,過了才以 `flyctl deploy` 部署到 Fly.io(單一 Machine,--ha=false)。
+# 後端 BDD 的開發依賴(pyproject.toml 的 backend-bdd 分組)不進部署流程:後端 BDD 在本機跑,合併前要綠。
+# 安裝一律排除 backend-bdd;`uv run` 都加 --no-sync,避免它照預設分組重新同步。
+# 密鑰:只有 FLY_API_TOKEN 放 GitHub Actions secret;
 #       app 的密鑰(TURNSTILE_SECRET、ADMIN_TOKEN、SOURCE_HASH_KEY、TUNNEL_TOKEN)由站長以 `fly secrets set` 注入,不經過 CI。
 # 公開但隨環境而變的值(PUBLIC_BASE_URL、TURNSTILE_SITEKEY)放 GitHub repository variables,部署時以 --env 帶入。
 # 測試不連正式站、不連 Turnstile(techstack.md 量測護欄 P2、P3)。
@@ -30,14 +32,9 @@ jobs:
       - uses: astral-sh/setup-uv@v10
         with:
           version: "0.13.13"
-      - name: 讓 uv 以唯讀 token 取得私有的 SpecFormula(開發依賴,不進正式 image)
-        env:
-          SPECFORMULA_READ_TOKEN: ${{ secrets.SPECFORMULA_READ_TOKEN }}
-        run: git config --global url."https://x-access-token:${SPECFORMULA_READ_TOKEN}@github.com/SpecFormula/".insteadOf "https://github.com/SpecFormula/"
-      - run: uv sync --frozen
-      - run: uv run playwright install --with-deps chromium
-      - run: uv run python -m behave -r tests.backend.runner:BackendRunner specs/truth/features/backend
-      - run: uv run python -m behave -r tests.frontend.runner:FrontendRunner specs/truth/features/frontend
+      - run: uv sync --frozen --no-group backend-bdd
+      - run: uv run --no-sync playwright install --with-deps chromium
+      - run: uv run --no-sync python -m behave -r tests.frontend.runner:FrontendRunner specs/truth/features/frontend
 
   deploy:
     needs: test

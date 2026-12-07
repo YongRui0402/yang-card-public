@@ -13,7 +13,7 @@
 |---|---|---|---|---|
 | 部署 | Fly.io | Free plan | 單一 `shared-cpu-1x` 256MB Machine(`nrt`,`--ha=false`)跑整個 app,SQLite 放 1 GB volume,每日快照保留 14 天;備選主機為 Google Cloud e2-micro | 001-R1、001-R3 |
 | 部署 | Cloudflare 代理 + Cloudflare Tunnel | 不適用 | 羊.tw 子網域的唯一入口;`cloudflared` 跑在 Machine 裡,app 不對外宣告公開服務;靜態檔由 Cloudflare 快取,卡片頁不快取 | 001-R1、001-R7 |
-| 交付 | GitHub Actions | 不適用 | 以 `flyctl deploy` 部署;`FLY_API_TOKEN` 與私有依賴的唯讀 token 只放 Actions secret | 001-R1、001-R2 |
+| 交付 | GitHub Actions | 不適用 | 部署前跑前端 BDD,再以 `flyctl deploy` 部署;只有 `FLY_API_TOKEN` 放 Actions secret。後端 BDD 的 `backend-bdd` 依賴分組不進部署流程,後端 BDD 在本機跑 | 001-R1、001-R2 |
 | 後端 | Python | 3.12 | 後端語言 | 001-R2 |
 | 後端 | FastAPI + Uvicorn | FastAPI 0.165 | 同一個行程提供伺服器產生的頁面、靜態檔與 API | 001-R2、001-R8 |
 | 後端 | Cloudflare Turnstile | 不適用 | 建卡前的人機驗證;後端呼叫 siteverify,逾時或失敗一律拒絕;驗證器可替換,測試注入假驗證器 | 001-R4 |

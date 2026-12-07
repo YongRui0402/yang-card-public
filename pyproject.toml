@@ -15,15 +15,20 @@ dependencies = [
 [dependency-groups]
 dev = [
     "behave>=1.3,<1.4",
+    "playwright",
+    "pyyaml>=6.0",
+]
+# 後端 BDD 專用;本機預設安裝(default-groups),部署流程與正式 image 都不裝這一組。
+backend-bdd = [
     "specformula-bdd[behave]",
     "specformula-bridge[fastapi]",
     "specformula-testcontainer",
     "specformula-core",
-    "playwright",
 ]
 
 [tool.uv]
 package = false
+default-groups = ["dev", "backend-bdd"]
 
 [tool.uv.sources]
 specformula-bdd = { git = "https://github.com/SpecFormula/specformula-dev-framework", rev = "479b12a10cbad910e25b969b8163dc3c76ee1b52", subdirectory = "specformula-python/packages/specformula-bdd" }

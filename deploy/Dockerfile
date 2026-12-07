@@ -5,7 +5,7 @@
 #
 # 一個 image 同時裝 app(FastAPI + Uvicorn)與 cloudflared,跑在同一台 Fly Machine;
 # 由 start.sh 同時帶起兩個行程,任一個結束就整台結束、由 Fly 重啟。
-# 只裝 runtime 依賴(`--no-dev`):SpecFormula、Behave、Playwright 是開發依賴,不進這個 image。
+# 只裝 runtime 依賴(`--no-default-groups`):所有開發與測試依賴分組都不進這個 image。
 # 這裡不寫任何密鑰;密鑰在執行時由 `fly secrets`(正式)或 .env(本機 compose)注入。
 
 ARG PYTHON_IMAGE=python:3.12.16-slim-trixie
@@ -21,7 +21,7 @@ ENV UV_COMPILE_BYTECODE=1 \
     UV_PROJECT_ENVIRONMENT=/app/.venv
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project
+RUN uv sync --frozen --no-default-groups --no-install-project
 
 # ---- 執行 ----
 FROM ${PYTHON_IMAGE} AS runtime
