@@ -26,7 +26,8 @@
 
 - 後端 runtime(6 個):`fastapi`(001-R2)、`uvicorn`(001-R2)、`sqlalchemy`(001-R3)、`jinja2`(001-R8)、`httpx`(001-R4)、`regex`(001-R10)
 - 前端 runtime(0 個):無(001-R8)
-- 開發(6 個):`behave`(001-R2)、`specformula-bdd[behave]`(001-R2)、`specformula-bridge[fastapi]`(001-R2)、`specformula-testcontainer`(001-R2)、`specformula-core`(001-R2)、`playwright`(001-R8)
+- 開發(3 個,`dev` 分組):`behave`(001-R2)、`playwright`(001-R8)、`pyyaml`(前端測試直接使用,issue #3)
+- 後端 BDD(4 個,`backend-bdd` 分組;本機預設安裝,部署流程與正式 image 不安裝):`specformula-bdd[behave]`(001-R2)、`specformula-bridge[fastapi]`(001-R2)、`specformula-testcontainer`(001-R2)、`specformula-core`(001-R2)
 - 系統套件(apt,1 個):`cloudflared`(001-R1)
 
 ## 自寫取代套件
