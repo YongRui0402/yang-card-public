@@ -6,7 +6,7 @@
 
 | 項目 | 值 |
 |---|---|
-| 程式版本 | 分支 `001-greeting-card` 的 `4efaaaa`,加上還沒 commit 的 `tests/measure/*.py`(量測腳本本身) |
+| 程式版本 | 分支 `001-greeting-card` 的 `9f7b87b`,加上還沒 commit 的 `tests/measure/*.py`(量測腳本本身) |
 | 機器 | 筆電,Intel Core i5-8365U、14 GiB 記憶體、Ubuntu(`systemd-detect-virt` = `none`) |
 | 執行環境 | Python 3.12.14、FastAPI 0.165.2、Uvicorn 0.55.0、httpx 0.29.0、Playwright Chromium 159.0.8154.6 |
 | 被測系統 | 每支腳本各自啟動 Uvicorn 子行程,只聽 `127.0.0.1` 的隨機 port;除了 T035 以外都用測試用 app 工廠 `app.testing:create_test_app`(假人機驗證器、可設定的時鐘)。資料庫是暫存資料夾裡的 SQLite 檔,量完刪除(量完確認 `/tmp/yang-card-measure-*` 剩 0 個) |
