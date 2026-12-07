@@ -1,0 +1,58 @@
+Project yang_card {
+  database_type: 'SQLite'
+  Note: '羊.tw 賀卡網站的節日、模板、賀卡與建卡的速率限制紀錄;單一 SQLite 檔(WAL),正式環境由 `DATABASE_URL=sqlite:////data/yang-card.db` 指到 Fly volume,服務重啟不遺失;app 以 SQLAlchemy 2.1 Core 存取,每條連線都要開 `PRAGMA foreign_keys = ON` 才會執行下面的 Ref,Ref 寫成 `CREATE TABLE` 裡的 `FOREIGN KEY`(SQLite 不支援 `ALTER TABLE … ADD FOREIGN KEY`),文字主鍵也要寫 `NOT NULL`(SQLite 的非整數主鍵預設收 null);schema 由 `app/db/migrations/` 的編號 `.sql` migration 建立,app 啟動時執行,同一份 DDL 也是 SpecFormula 的資料規格(`isa.yml` 的 `db_type: embedded`);型別只用 SQLite 的 `text` 與 `integer`;時間欄一律存台灣時間的 ISO 8601 文字 `YYYY-MM-DDTHH:MM:SS+08:00`(到秒、固定 +08:00),同一個格式的字串比大小就是比先後;需求編號以 plan 編號開頭'
+}
+
+Table festivals {
+  festival_id text [pk, not null, note: '節日識別碼,例如 `yang-2027`']
+  name text [not null, note: '節日名稱,例如「羊年」;組成預覽標題「<從誰>給<給誰>的<節日名稱>賀卡」與 FESTIVAL_ENDED 的「<節日名稱>賀卡活動已結束」']
+  expires_at text [not null, note: '卡片失效時間,台灣時間,例如 `2027-03-31T23:59:00+08:00`;現在時間超過它,這個節日的卡都是已過期、也不能再建卡(Festival.is_ended)']
+  indexes {
+    (expires_at) [name: 'idx_festivals_expires_at']
+  }
+  Note: '需求: 001-FR-001、001-FR-008、001-FR-009、001-FR-010、001-FR-013、001-NFR-005;節日由網站預先放好,migration 寫入第一筆:`yang-2027`、羊年、`2027-03-31T23:59:00+08:00`;目前節日(TemplateRepo.current_festival)取 expires_at 最晚的一筆;之後新增節日只加列,不改 cards 的結構'
+}
+
+Table templates {
+  template_id text [pk, not null, note: '照 S3 的 templateId,例如 `yang-mimi`']
+  festival_id text [not null, note: '所屬節日']
+  name text [not null, note: '模板名稱,例如「羊咩咩拜年」']
+  preview_image text [not null, note: '預覽圖在網站上的路徑(app/static/ 底下的檔,以 `/static/` 開頭);og:image 以 PUBLIC_BASE_URL 組成絕對 https 網址']
+  sort_order integer [not null, note: '做卡頁的排列順序,由小到大']
+  indexes {
+    (festival_id, sort_order) [unique, name: 'uq_templates_festival_sort_order']
+    (festival_id, name) [unique, name: 'uq_templates_festival_name']
+  }
+  Note: '需求: 001-FR-001、001-FR-002、001-FR-010、001-FR-013;模板由網站預先放好,使用者不能上傳;migration 寫入羊年的三個:`yang-mimi` 羊咩咩拜年 1、`golden-yang` 金羊納福 2、`three-yang` 三羊開泰 3,預覽圖檔名照 E1 放進 app/static/ 的檔'
+}
+
+Table cards {
+  card_id text [pk, not null, note: '照 S3 的 cardId:22 個 URL 安全字元(`^[A-Za-z0-9_-]{22}$`),由 secrets 產生的 128 位元亂數,不連續、不可猜;主鍵擋下重複']
+  template_id text [not null, note: '照 S3 的 templateId;卡片經模板屬於一個節日,不另存 festival_id']
+  to_name text [not null, note: '照 S3 的 toName,給誰;去除前後空白後才存,1–12 個字(以字素計,一個 emoji 算一個字);HTML 或腳本樣式原樣保存']
+  from_name text [not null, note: '照 S3 的 fromName,從誰;去除前後空白後才存,1–12 個字(以字素計);HTML 或腳本樣式原樣保存']
+  blessing text [not null, note: '照 S3 的 blessing,祝福;去除前後空白後才存,1–50 個字(以字素計);HTML 或腳本樣式原樣保存']
+  views integer [not null, default: 0, note: '瀏覽數,>= 0;只有 recordCardView 在正常狀態時以 `UPDATE … SET views = views + 1 … RETURNING views` 加 1']
+  removed integer [not null, default: 0, note: '0 是沒有被下架、1 是已被站長下架(Card.removed);下架後資料保留,再下架一次仍是 1;卡片狀態不存欄位,由 Card.status(now) 依 removed 與節日的 expires_at 算出,已被移除優先於已過期']
+  reply_to_card_id text [note: '照 S3 的 replyToCardId,從「回一張」建卡時它直接回覆的原卡;一般建卡為 null;只記直接回覆的那一張']
+  created_at text [not null, note: '建立時間,台灣時間 `YYYY-MM-DDTHH:MM:SS+08:00`']
+  indexes {
+    (reply_to_card_id) [name: 'idx_cards_reply_to_card_id']
+  }
+  Note: '需求: 001-FR-002、001-FR-005、001-FR-006、001-FR-008、001-FR-011、001-FR-012、001-FR-013、001-FR-016、001-FR-017、001-NFR-001、001-NFR-005、001-SC-005;資料保存到所屬節日的卡片失效時間之後,本 Plan 不刪卡;回卡數與回卡率不存欄位、不開 API,由資料庫查詢取得:某張卡的回卡數 = `SELECT COUNT(*) FROM cards WHERE reply_to_card_id = ?`,全站回卡率 = `SELECT COUNT(reply_to_card_id) * 1.0 / COUNT(*) FROM cards`'
+}
+
+Table creation_logs {
+  id integer [pk, increment, note: 'SQLite 的 rowid']
+  source_hash text [not null, note: 'HMAC-SHA256(`SOURCE_HASH_KEY`, CF-Connecting-IP) 的 64 個小寫十六進位字元;不存原始 IP,也不連到任何一張卡']
+  created_at text [not null, note: '建卡成功的時間,台灣時間 `YYYY-MM-DDTHH:MM:SS+08:00`;只有建卡成功才寫入']
+  indexes {
+    (source_hash, created_at) [name: 'idx_creation_logs_source_hash_created_at']
+    (created_at) [name: 'idx_creation_logs_created_at']
+  }
+  Note: '需求: 001-NFR-006、001-NFR-012、001-SC-007;建卡的速率限制紀錄(CreationLogRepo):建卡前查同一 source_hash 最近 1 分鐘與 24 小時的筆數(上限 5 與 50);每次寫入時一併刪除 created_at 早於現在 7 天的列,紀錄保存不超過 7 天'
+}
+
+Ref: templates.festival_id > festivals.festival_id [delete: restrict]
+Ref: cards.template_id > templates.template_id [delete: restrict]
+Ref: cards.reply_to_card_id > cards.card_id [delete: restrict]

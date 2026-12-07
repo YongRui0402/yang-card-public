@@ -1,0 +1,41 @@
+# 後端 BDD 的 SpecFormula ISA 設定(句型定義見 specs/truth/features/backend/dsl.md)。
+# API 規格是 specs/truth/contracts/;資料規格是 migration 的 DDL(app/db/migrations/),db_type: embedded。
+# SpecFormula 要求實體對照檔 entity_to_table_mapping.yml 和 .sql 在同一個資料夾,所以 environment.py 啟動時把
+# migration 的 .sql 與 tests/backend/entity_to_table_mapping.yml 複製到暫存資料夾,再用改成絕對路徑的 isa.yml 啟動 bridge。
+config:
+  api:
+    resource_path: ../../specs/truth/contracts
+    project_path: ../../specs/truth/contracts
+  data:
+    permission: isolated
+    reuse: false
+    source:
+      - name: primary
+        resource_path: ../../app/db/migrations
+        project_path: ../../app/db/migrations
+        db_type: embedded
+instructions:
+  - name: Time control
+    format: ^現在時間為 "(?P<time>[^"]+)"$
+    instruction_type: time_control
+    data_format: none
+  - name: API call
+    format: ^\((?:No Actor|UID="(?P<userId>\$[\w.]+)")\) (?P<summary>.+?), call table:$
+    instruction_type: api_call
+    data_format: data_table
+  - name: Response validation
+    format: ^(?P<summary>.+?)\((?P<status_code>\d{3})\)回應,?\s*with table:$
+    instruction_type: response_validate
+    data_format: data_table
+  - name: Entity setup
+    format: ^準備一個(?P<entity>[一-鿿a-zA-Z0-9_]+), with table:$
+    instruction_type: entity_setup
+    data_format: data_table
+  - name: Entity validation
+    format: ^應該存在一個(?P<entity>[一-鿿a-zA-Z0-9_]+), with table:$
+    instruction_type: entity_validate
+    data_format: data_table
+  - name: Entity non-existence validation
+    format: ^應該不存在一個(?P<entity>[一-鿿a-zA-Z0-9_]+), with table:$
+    instruction_type: entity_non_existence_validate
+    data_format: data_table

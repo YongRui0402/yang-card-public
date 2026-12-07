@@ -1,0 +1,42 @@
+# 本機用的 compose:和正式的 fly.toml 用同一個 Dockerfile、同一組環境變數名稱、同一個 /data 掛載點,
+# 讓開發者在本機跑出和 Fly Machine 一樣的容器。正式部署方式是 fly.toml + `flyctl deploy`,不是這份檔。
+# 落點:repo 的 deploy/compose.yaml(build context `..` 是 repo 根目錄)。
+#
+# 和正式環境刻意不同的兩點:
+#   - RUN_TUNNEL=0:不啟動 cloudflared,app 改聽 0.0.0.0 並只發布到本機 loopback 的 8080。
+#     這時請求不經 Cloudflare、沒有 CF-Connecting-IP,建卡會回 SOURCE_UNKNOWN;本機要建卡時請自帶這個標頭(plan.md Q8)。
+#   - 不檢查必要設定是否齊全(start.sh 只在 RUN_TUNNEL=1 時檢查),方便測 ADMIN_TOKEN 未設定時一律拒絕(plan.md Q11)。
+name: yang-card
+x-source: S6(E6 部署與網路)依 spec.md、plan.md 與前幾步的規格檔產出;本機用,與 fly.toml 等價,不是正式部署方式
+services:
+  app:
+    x-requirements: [NFR-005, NFR-006, NFR-007, NFR-008, NFR-011, NFR-012, FR-016, SC-008]
+    image: yang-card:0.1.0
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      APP_HOST: 0.0.0.0
+      APP_PORT: 8080
+      DATABASE_URL: sqlite:////data/yang-card.db
+      RUN_TUNNEL: "0"
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}
+      TURNSTILE_SITEKEY: ${TURNSTILE_SITEKEY}
+      TURNSTILE_SECRET: ${TURNSTILE_SECRET}
+      ADMIN_TOKEN: ${ADMIN_TOKEN}
+      SOURCE_HASH_KEY: ${SOURCE_HASH_KEY}
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    volumes:
+      - card-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/', timeout=5)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+volumes:
+  card-data:

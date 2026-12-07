@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>做一張羊年賀卡|羊.tw</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="mock.js" defer></script>
+  <script src="art.js" defer></script>
+  <script src="make.js" defer></script>
+</head>
+<!-- 做卡頁:正式版是 GET /(getMakeCardPage),「回一張」是 GET /?replyTo=<cardId>;建卡呼叫 POST /api/cards(createCard)。
+     所見即所得:卡片插在紅包袋上,收件人寫在紅包袋上,祝福與署名寫在卡面上;選模板時卡片立刻換成那個模板的畫法。
+     樣式與程式都在同源的 style.css、make.js(符合 CSP 的 script-src 'self'、style-src 'self'),沒有內嵌 script 與 onclick。 -->
+<body data-requirements="FR-001 FR-002 FR-003 FR-004 FR-009 FR-011 FR-012 FR-014 NFR-002 NFR-003 NFR-006 NFR-007 NFR-009 SC-001">
+  <main class="page">
+    <header class="top">
+      <a class="brand" href="index.html">羊.tw</a>
+      <span class="top-year">2027 丁未羊年</span>
+    </header>
+
+    <!-- 填寫中的每一個狀態都是同一個畫面,只有卡片下方那一行訊息不同 -->
+    <form class="maker" id="maker" novalidate data-in="normal reply submitting to-name-required from-name-required blessing-required to-name-too-long from-name-too-long blessing-too-long contact-info-not-allowed human-check-required human-check-failed human-check-unavailable rate-limited reply-target-removed reply-target-expired error offline">
+      <fieldset class="tpl-picker" id="tpl-picker">
+        <legend class="sr-only">選一個模板</legend>
+      </fieldset>
+
+      <div class="make-stage" id="make-stage">
+        <div class="env-back"></div>
+        <article class="card is-editing" id="card" data-card aria-label="卡片(直接在卡上寫字)">
+          <div class="card-decor" data-card-decor></div>
+          <div class="card-body">
+            <div class="card-art" data-card-art></div>
+            <p class="card-to"><span class="card-to-label">給</span><span data-card-to></span></p>
+            <div class="card-blessing" id="blessing-box" data-size="m">
+              <textarea class="card-input" id="blessing" name="blessing" rows="1" aria-label="祝福" placeholder="寫一句祝福" enterkeyhint="next"></textarea>
+            </div>
+            <p class="card-from" id="card-from" data-size="s">
+              <span class="card-from-dash" aria-hidden="true">—</span>
+              <input class="card-input" id="fromName" name="fromName" aria-label="你的名字" placeholder="你的名字" autocomplete="off" enterkeyhint="done">
+              <span class="card-seal" aria-hidden="true">丁<br>未</span>
+            </p>
+          </div>
+        </article>
+        <div class="pocket">
+          <div class="pocket-panel" data-art="emboss"></div>
+          <p class="pocket-to" id="pocket-to" data-size="s">
+            <label class="pocket-to-label" for="toName">給</label>
+            <input class="pocket-input" id="toName" name="toName" aria-label="收件人(寫在紅包袋上)" placeholder="收件人" autocomplete="off" enterkeyhint="next">
+          </p>
+        </div>
+      </div>
+
+      <div class="make-foot">
+        <div class="notice-row">
+          <!-- 錯誤一律顯示回應的 message(契約 x-messages 原文,001-Q44、001-Q49),畫面不自己換句子 -->
+          <div class="notice-area" role="status" aria-live="polite">
+            <p class="hint" data-state="normal">收件人寫在紅包袋上,祝福寫在卡上</p>
+            <p class="hint" data-state="reply">名字已經對調填好,也可以自己改</p>
+            <p class="hint" data-state="submitting">包紅包中…</p>
+            <p class="notice-error" data-state="to-name-required" data-message></p>
+            <p class="notice-error" data-state="from-name-required" data-message></p>
+            <p class="notice-error" data-state="blessing-required" data-message></p>
+            <p class="notice-error" data-state="to-name-too-long" data-message></p>
+            <p class="notice-error" data-state="from-name-too-long" data-message></p>
+            <p class="notice-error" data-state="blessing-too-long" data-message></p>
+            <p class="notice-error" data-state="contact-info-not-allowed" data-message></p>
+            <p class="notice-error" data-state="human-check-required" data-message></p>
+            <p class="notice-error" data-state="human-check-failed" data-message></p>
+            <p class="notice-error" data-state="human-check-unavailable" data-message></p>
+            <p class="notice-error" data-state="rate-limited" data-message></p>
+            <p class="notice-error" data-state="reply-target-removed" data-message></p>
+            <p class="notice-error" data-state="reply-target-expired" data-message></p>
+            <p class="notice-error" data-state="error" data-message></p>
+            <p class="notice-error" data-state="offline">網路好像斷了,紅包還沒送出,請再按一次</p>
+          </div>
+          <p class="counter" id="counter" aria-live="polite"></p>
+        </div>
+
+        <button type="submit" class="btn-gold btn-block" id="submit" data-in="normal reply submitting to-name-required from-name-required blessing-required to-name-too-long from-name-too-long blessing-too-long contact-info-not-allowed human-check-required human-check-failed human-check-unavailable rate-limited error offline">包好紅包,傳給親友</button>
+        <!-- 回一張的原卡在填寫期間被下架或過期(001-Q31):使用者明確按這顆才拿掉回覆關係,填的字不丟 -->
+        <button type="button" class="btn-gold btn-block" id="drop-reply" data-in="reply-target-removed reply-target-expired">改成一般的卡再送出</button>
+
+        <!-- 人機驗證:正式版是 Cloudflare Turnstile(interaction-only,001-Q48);一般使用者看不到元件,需要互動時才在 #turnstile 出現。
+             每次送出之後(不論成敗)都重新取得 token。 -->
+        <p class="human-check" id="human-check" aria-live="polite">
+          <span class="human-check-dot" aria-hidden="true"></span>
+          <span id="human-check-text">人機驗證中…</span>
+        </p>
+        <div class="turnstile-slot" id="turnstile"></div>
+      </div>
+    </form>
+
+    <!-- 建卡成功:紅包包好了,給分享連結,只有「複製」(001-Q32 原樣顯示 shareUrl、001-Q33) -->
+    <section class="done" data-state="created">
+      <div class="done-stage">
+        <div class="hb" id="done-hb">
+          <div class="hb-back"></div>
+          <div class="hb-front" data-art="emboss"></div>
+          <div class="hb-flap"><div class="hb-flap-out" data-art="emboss"></div></div>
+          <div class="hb-face">
+            <span class="hb-emblem" data-art="emblem"></span>
+            <p class="hb-to" id="done-to"><span class="hb-to-label">給</span><b data-hb-to></b></p>
+            <p class="hb-tiny">丁未・羊年大吉</p>
+          </div>
+          <span class="hb-seal" aria-hidden="true">開</span>
+        </div>
+      </div>
+      <h1 class="done-title">紅包包好了</h1>
+      <div class="share-row">
+        <label class="sr-only" for="share-url">分享連結</label>
+        <input class="share-url" id="share-url" readonly>
+        <button type="button" class="btn-gold" id="copy">複製</button>
+      </div>
+      <p class="copied" id="copied" role="status"></p>
+      <div class="links">
+        <a class="text-link" id="open-card" href="card.html">打開看看</a>
+        <a class="text-link" href="index.html">再包一個</a>
+      </div>
+    </section>
+
+    <!-- 目前節日的卡片失效時間已過(001-FR-009):收起來的紅包 -->
+    <section class="message-page" data-state="ended">
+      <div data-art="envelope-closed"></div>
+      <h1 id="ended-title">羊年賀卡活動已結束</h1>
+    </section>
+  </main>
+</body>
+</html>

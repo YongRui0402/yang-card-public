@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>羊.tw 賀卡</title>
+  <!-- 連結預覽(001-FR-010):正式版由伺服器依卡片狀態輸出,爬蟲不執行 JS;原型用 card.js 換成同樣的內容,方便對照 -->
+  <meta property="og:title" content="羊.tw 賀卡">
+  <meta property="og:description" content="到羊.tw 做一張新的賀卡">
+  <meta property="og:image" content="og/site.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="羊.tw">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="mock.js" defer></script>
+  <script src="art.js" defer></script>
+  <script src="card.js" defer></script>
+</head>
+<!-- 卡片頁:正式版是 GET /c/{cardId}(getCardPage),原型用 card.html?id=<cardId>。
+     收件人先看到一個寫著「給 <收件人>」的紅包,點「開」(或點紅包任何地方)紅包打開、卡片抽出來;
+     系統設了「減少動態效果」時直接顯示打開後的卡片(001-Q52)。
+     拆開紅包時才呼叫一次 POST /api/cards/{cardId}/views(recordCardView)取得瀏覽數,瀏覽數在打開後才顯示;
+     載入頁面不記,沒拆就關掉不計;減少動態效果直接顯示卡片時視同拆開,記一次(001-Q54)。 -->
+<body data-requirements="FR-005 FR-006 FR-007 FR-008 FR-010 FR-011 FR-015 FR-017 NFR-002 NFR-009 NFR-010 SC-002">
+  <main class="page card-page">
+
+    <div class="open-stage" id="open-stage" data-in="sealed opening normal views-loading views-offline">
+      <article class="card" id="card" data-card aria-label="賀卡">
+        <div class="card-decor" data-card-decor></div>
+        <div class="card-body">
+          <div class="card-art" data-card-art></div>
+          <p class="card-to"><span class="card-to-label">給</span><span data-card-to></span></p>
+          <p class="card-blessing" data-card-blessing></p>
+          <p class="card-from">
+            <span class="card-from-dash" aria-hidden="true">—</span><span data-card-from></span>
+            <span class="card-seal" aria-hidden="true">丁<br>未</span>
+          </p>
+        </div>
+      </article>
+
+      <!-- 紅包:袋面寫「給 <收件人>」、燙金羊頭徽記、同色紅羊角捲紋壓紋,中間金色「開」 -->
+      <div class="hb" id="hb" data-in="sealed opening">
+        <div class="hb-back"></div>
+        <div class="hb-flap">
+          <div class="hb-flap-out" data-art="emboss"></div>
+          <div class="hb-flap-in"></div>
+        </div>
+        <div class="hb-front" data-art="emboss"></div>
+        <div class="hb-face">
+          <span class="hb-emblem" data-art="emblem"></span>
+          <p class="hb-to" id="hb-to"><span class="hb-to-label">給</span><b data-hb-to></b></p>
+          <p class="hb-tiny">丁未・羊年大吉</p>
+        </div>
+        <button type="button" class="hb-seal" id="open" aria-label="拆紅包">開</button>
+        <p class="hb-hint" data-state="sealed">點「開」拆紅包</p>
+        <p class="sr-only" data-state="opening" role="status">紅包打開中</p>
+      </div>
+    </div>
+
+    <div class="after" data-in="sealed opening normal views-loading views-offline">
+      <p class="views" data-state="normal">瀏覽 <span id="views"></span> 次</p>
+      <p class="views" data-state="views-loading" aria-hidden="true">瀏覽 … 次</p>
+      <!-- 取不到瀏覽數(斷線,或打開之後才被下架或過期):卡片照常顯示,不顯示瀏覽數(001-Q36) -->
+      <p class="views" data-state="views-offline" aria-hidden="true"></p>
+      <p class="safety-notice">這是使用者自製的賀卡,羊.tw 不會要求你點連結、付款或提供個資</p>
+      <a class="btn-gold btn-block" id="reply" href="index.html" data-in="normal views-loading views-offline">回一張</a>
+    </div>
+
+    <!-- 已被移除、已過期、找不到:收起來的紅包或空紅包,只有提示與做新卡的入口;不顯示原卡任何文字 -->
+    <section class="message-page" data-state="removed">
+      <div data-art="envelope-closed"></div>
+      <h1>這張卡已被移除</h1>
+      <a class="btn-gold" href="index.html">做一張新的</a>
+    </section>
+
+    <section class="message-page" data-state="expired">
+      <div data-art="envelope-closed"></div>
+      <h1>這張卡已過期</h1>
+      <a class="btn-gold" href="index.html">做一張新的</a>
+    </section>
+
+    <section class="message-page" data-state="not-found">
+      <div data-art="envelope-empty"></div>
+      <h1>找不到這張卡</h1>
+      <a class="btn-gold" href="index.html">做一張新的</a>
+    </section>
+
+  </main>
+</body>
+</html>

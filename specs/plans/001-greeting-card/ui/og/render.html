@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1200">
+  <title>LINE 連結預覽圖(og:image)產生頁</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../style.css">
+  <script src="../art.js" defer></script>
+  <script src="render.js" defer></script>
+</head>
+<!-- 產生 og:image 的頁面(不是產品畫面):render.html?og=yang-mimi|golden-yang|three-yang|site,
+     以 1200×630 的視窗截圖存成 og/<代號>.png;正式版把 PNG 放 app/static/og/(模板的 preview_image)。
+     圖上沒有任何使用者文字(不為每張卡產圖,001-FR-010 的標題由 og:title 帶出);主圖放在中間 630×630,被裁成方形時羊也還在。 -->
+<body class="og-body">
+  <main class="og" id="og"></main>
+</body>
+</html>

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>狀態總覽|羊.tw 賀卡</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="mock.js" defer></script>
+  <script src="states.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">羊.tw 賀卡 · 狀態總覽</span>
+    <nav>
+      <a href="index.html">開啟原型</a>
+      <button type="button" id="reset">重設假資料</button>
+    </nav>
+  </header>
+  <main class="states-page">
+    <p class="states-intro">審美方向是「紅包開卡 + 三個模板各用一種畫法」(Q52)。收件人打開連結先看到一個寫著「給 阿嬤」的紅包(同色紅羊角捲紋壓紋、燙金羊頭徽記、中間金色「開」),點「開」紅包打開、卡片抽出來;系統設了「減少動態效果」時直接顯示打開後的卡片。做卡時卡片插在紅包袋上:收件人寫在紅包袋上,祝福與署名寫在卡面上,所見即所得。三個模板每張卡只用一種畫法:羊咩咩拜年 = Riso 三色套印的可愛正面羊、金羊納福 = 燙金單線全身羊、三羊開泰 = 剪紙斗方三羊;紅包袋共用,紅色依模板微調。要改顏色、字體只動 <code>style.css</code> 的 <code>:root</code>。</p>
+    <p class="states-intro">原型的「現在」是台灣時間 2027-01-20 10:00(總驗收旅程 1)。主流程:做卡頁 →「包好紅包,傳給親友」→ 拿到連結 →「打開看看」→ 拆紅包 → 卡片 →「回一張」。假資料裡這個來源一打開就已經在 1 分鐘內做過 3 張,1 分鐘內做到第 6 張會碰到「建卡太頻繁,請稍後再試」(每分鐘 5 張);按「重設假資料」回到初始值。樣式與程式都在同源的 <code>.css</code>、<code>.js</code>,沒有內嵌 script 與 onclick(之後可以直接套正式的 CSP)。</p>
+
+    <section>
+      <h2 class="states-heading">示範連結(照著流程點)</h2>
+      <ul class="demo-links">
+        <li><a href="index.html">做卡頁</a></li>
+        <li><a href="card.html?id=b2rmyTHUBaUfo65FCkLsAg">小明給阿嬤的紅包(羊咩咩拜年,可回一張)</a></li>
+        <li><a href="card.html?id=Wd5nR0q7hZkLs2VbXe9yPg">阿嬤給小明的紅包(金羊納福)</a></li>
+        <li><a href="card.html?id=C6-dvd8R4Qkv9bXl-2p1ug">小華給阿公的紅包(三羊開泰)</a></li>
+        <li><a href="card.html?id=Tp0AQ6V4kWUVnKpwmSBOJw">收件人、署名 12 個字,祝福 50 個字的紅包</a></li>
+        <li><a href="card.html?id=qZ68UUVd0VVuOTqzvmB0Fg">祝福裡有 HTML 樣式文字的紅包</a></li>
+        <li><a href="card.html?id=3y-OE4S1v6kUGBIMJI4OXg">國稅局給全體市民(已被移除)</a></li>
+        <li><a href="card.html?id=C6-dvd8R4Qkv9bXl-2p1ug&amp;now=2027-04-01T00:00">小華給阿公,2027-04-01 打開(已過期)</a></li>
+        <li><a href="card.html?id=Hk3vQ9xLm2Pw7RtY5cBn8A">不存在的分享連結</a></li>
+        <li><a href="index.html?replyTo=b2rmyTHUBaUfo65FCkLsAg">回一張給小明(預填對調的名字)</a></li>
+        <li><a href="index.html?replyTo=3y-OE4S1v6kUGBIMJI4OXg">回一張指到已移除的卡(忽略,不預填)</a></li>
+        <li><a href="index.html?now=2027-04-01T00:00">2027-04-01 打開做卡頁(活動已結束)</a></li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 class="states-heading"><a href="index.html">做卡頁(GET /)</a></h2>
+      <div class="states-grid">
+        <figure>
+          <iframe src="index.html?state=normal" title="做卡頁:可以做卡" loading="lazy"></iframe>
+          <figcaption>可以做卡:US1 驗收 1、FR-001 三個模板只列名稱與配色(Q47),點模板卡面立刻換畫法;replyTo 指到不存在、已被移除或已過期的卡時也是這個樣子(Q7)</figcaption>
+        </figure>
+        <figure>
+          <iframe src="index.html?state=reply" title="做卡頁:回一張已預填" loading="lazy"></iframe>
+          <figcaption>回一張已預填:US2 驗收 1、FR-011,紅包袋上的收件人 = 原卡的署名、卡上的署名 = 原卡的收件人</figcaption>
+        </figure>
+        <figure>
+          <iframe src="index.html?state=submitting" title="做卡頁:包紅包中" loading="lazy"></iframe>
+          <figcaption>包紅包中:按下「包好紅包,傳給親友」,卡片收進紅包袋、等建卡回應</figcaption>
+        </figure>
+        <figure>
+          <iframe src="index.html?state=to-name-required" title="做卡頁:收件人沒寫" loading="lazy"></iframe>
+          <figcaption>收件人沒寫:US1 驗收 5、FR-003(只填空白);顯示契約的 message,紅包袋上的收件人標出來(Q44、Q49)</figcaption>
+        </figure>
+        <figure>
+          <iframe src="index.html?state=from-name-required" title="做卡頁:署名沒寫" loading="lazy"></iframe>
+          <figcaption>署名沒寫:FR-003(金羊納福)</figcaption>
+        </figure>
+        <figure>
+          <iframe src="index.html?state=blessing-required" title="做卡頁:祝福沒寫" loading="lazy"></iframe>
+          <figcaption>祝福沒寫:FR-003(三羊開泰)</figcaption>
+        </figure>
+        <figure>
+          <iframe src="index.html?state=to-name-too-long" title="做卡頁:收件人超過 12 個字" loading="lazy"></iframe>
+          <figcaption>收件人超過 12 個字:FR-004(字數變紅)</figcaption>
+        </figure>
+        <figure>
+          <iframe src="index.html?state=from-name-too-long" title="做卡頁:署名超過 12 個字" loading="lazy"></iframe>
+          <figcaption>署名超過 12 個字:FR-004</figcaption>
+        </figure>
+        <figure>
+          <iframe src="index.html?state=blessing-too-long" title="做卡頁:祝福超過 50 個字" loading="lazy"></iframe>
+          <figcaption>祝福超過 50 個字:US1 驗收 6、FR-004(emoji 算一個字)</figcaption>
+        </figure>
+        <figure>
+          <iframe src="index.html?state=contact-info-not-allowed" title="做卡頁:含網址或聯絡方式" loading="lazy"></iframe>
+          <figcaption>含網址或聯絡方式:US1 驗收 10、總驗收旅程 2、FR-014(全形網址);依回應的 field 標出那一欄</figcaption>
+        </figure>
+        <figure>
+          <iframe src="index.html?state=human-check-required" title="做卡頁:人機驗證還沒完成" loading="lazy"></iframe>
+          <figcaption>人機驗證還沒完成就按送出:NFR-007、Q37,不送請求</figcaption>
+        </figure>
+        <figure>
+          <iframe src="index.html?state=human-check-failed" title="做卡頁:人機驗證沒有通過" loading="lazy"></iframe>
+          <figcaption>人機驗證沒有通過:NFR-007(已自動重新驗證)</figcaption>
+        </figure>
+        <figure>
+          <iframe src="index.html?state=human-check-unavailable" title="做卡頁:人機驗證暫時無法使用" loading="lazy"></iframe>
+          <figcaption>人機驗證服務無法使用、逾時或設定錯誤:邊界情況「不得改成略過驗證」、NFR-007</figcaption>
+        </figure>
+        <figure>
+          <iframe src="index.html?state=rate-limited" title="做卡頁:建卡太頻繁" loading="lazy"></iframe>
+          <figcaption>建卡太頻繁(每分鐘與每天上限同一句):US1 驗收 12、總驗收旅程 3、NFR-006</figcaption>
+        </figure>
+        <figure>
+          <iframe src="index.html?state=reply-target-removed" title="做卡頁:要回覆的卡已被移除" loading="lazy"></iframe>
+          <figcaption>要回覆的卡在填寫期間被下架:Q31,按「改成一般的卡再送出」才拿掉回覆關係,寫好的字不動</figcaption>
+        </figure>
+        <figure>
+          <iframe src="index.html?state=reply-target-expired" title="做卡頁:要回覆的卡已過期" loading="lazy"></iframe>
+          <figcaption>要回覆的卡已過期:Q31</figcaption>
+        </figure>
+        <figure>
+          <iframe src="index.html?state=error" title="做卡頁:其他錯誤" loading="lazy"></iframe>
+          <figcaption>其他錯誤(找不到要回覆的卡、找不到這個模板、請求格式不正確、無法辨識來源):直接顯示回應的 message</figcaption>
+        </figure>
+        <figure>
+          <iframe src="index.html?state=offline" title="做卡頁:網路斷線" loading="lazy"></iframe>
+          <figcaption>網路斷線或沒有回應:請求沒有送到伺服器</figcaption>
+        </figure>
+        <figure>
+          <iframe src="index.html?state=created" title="做卡頁:紅包包好了" loading="lazy"></iframe>
+          <figcaption>紅包包好了:US1 驗收 2、FR-002、SC-001;shareUrl 原樣顯示(Q32),只有複製(Q33)</figcaption>
+        </figure>
+        <figure>
+          <iframe src="index.html?state=ended" title="做卡頁:活動已結束" loading="lazy"></iframe>
+          <figcaption>活動已結束:總驗收旅程 5、FR-009;收起來的紅包,不顯示表單</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="states-heading"><a href="card.html">卡片頁(GET /c/{cardId})</a></h2>
+      <div class="states-grid">
+        <figure>
+          <iframe src="card.html?state=sealed" title="卡片頁:紅包未拆" loading="lazy"></iframe>
+          <figcaption>紅包未拆:FR-005 進場動畫的起點;袋面寫「給 阿嬤」,點「開」或紅包任何地方就拆;非官方提示一開始就在(FR-015);還沒記瀏覽、不顯示瀏覽數,沒拆就關掉不計(Q54)</figcaption>
+        </figure>
+        <figure>
+          <iframe src="card.html?state=opening" title="卡片頁:拆紅包中" loading="lazy"></iframe>
+          <figcaption>拆紅包中:按下「開」時記一次瀏覽(FR-006、Q54);金幣「開」轉一圈 → 封口翻開 → 卡片抽出來(約 2 秒,點一下可跳過);停在一半的樣子</figcaption>
+        </figure>
+        <figure>
+          <iframe src="card.html?state=normal" title="卡片頁:卡片" loading="lazy"></iframe>
+          <figcaption>卡片:US1 驗收 3、4、11,FR-006 瀏覽數(拆開之後才顯示)、FR-015 非官方提示、FR-011 回一張(收件人與署名 12 字、祝福 50 字的邊界);減少動態效果時打開就是這個樣子,視同拆開、記一次</figcaption>
+        </figure>
+        <figure>
+          <iframe src="card.html?state=views-loading" title="卡片頁:瀏覽數讀取中" loading="lazy"></iframe>
+          <figcaption>瀏覽數讀取中:卡片已打開,拆紅包時送出的記一次瀏覽還沒回應(FR-006、Q54)</figcaption>
+        </figure>
+        <figure>
+          <iframe src="card.html?state=views-offline" title="卡片頁:瀏覽數取不到" loading="lazy"></iframe>
+          <figcaption>瀏覽數取不到(斷線、或打開之後才被下架或過期):卡片照常顯示,不顯示瀏覽數(Q36)</figcaption>
+        </figure>
+        <figure>
+          <iframe src="card.html?state=removed" title="卡片頁:這張卡已被移除" loading="lazy"></iframe>
+          <figcaption>已被移除:US3 驗收 1、總驗收旅程 4、FR-017;收起來的紅包,下架又過期也是這一格(Q12)</figcaption>
+        </figure>
+        <figure>
+          <iframe src="card.html?state=expired" title="卡片頁:這張卡已過期" loading="lazy"></iframe>
+          <figcaption>已過期:US1 驗收 8、US2 驗收 4、總驗收旅程 5、FR-008</figcaption>
+        </figure>
+        <figure>
+          <iframe src="card.html?state=not-found" title="卡片頁:找不到這張卡" loading="lazy"></iframe>
+          <figcaption>找不到:US1 驗收 7、FR-007;空紅包</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="states-heading">LINE 連結預覽圖(og:image,1200×630)</h2>
+      <p class="states-intro">每個模板一張,照該模板的畫法;已被移除、已過期、找不到用網站通用的那一張(Q10)。卡片頁不為每張卡產圖,所以圖上沒有收件人與署名,標題由 og:title 帶出。PNG 由 <code>og/render.html?og=&lt;代號&gt;</code> 以 1200×630 截圖產生。</p>
+      <div class="og-grid">
+        <figure>
+          <img src="og/yang-mimi.png" alt="羊咩咩拜年的連結預覽圖" loading="lazy">
+          <figcaption>羊咩咩拜年:Riso 三色套印</figcaption>
+        </figure>
+        <figure>
+          <img src="og/golden-yang.png" alt="金羊納福的連結預覽圖" loading="lazy">
+          <figcaption>金羊納福:燙金單線</figcaption>
+        </figure>
+        <figure>
+          <img src="og/three-yang.png" alt="三羊開泰的連結預覽圖" loading="lazy">
+          <figcaption>三羊開泰:剪紙斗方</figcaption>
+        </figure>
+        <figure>
+          <img src="og/site.png" alt="網站通用的連結預覽圖" loading="lazy">
+          <figcaption>網站通用:紅包(已被移除、已過期、找不到)</figcaption>
+        </figure>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

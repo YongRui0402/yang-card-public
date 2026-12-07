@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>{{ title }}</title>
+  <meta property="og:title" content="{{ title }}">
+  <meta property="og:description" content="{{ description }}">
+  <meta property="og:image" content="{{ image }}">
+  {% if url %}<meta property="og:url" content="{{ url }}">{% endif %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="羊.tw">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/art.js" defer></script>
+{% if card %}
+  <script src="/static/app.js" defer></script>
+{% endif %}
+</head>
+{% if card %}
+<!-- 卡片頁(getCardPage,正常的卡):照 ui/card.html。伺服器一次帶齊卡面內容(給誰、祝福、從誰都是純文字節點,NFR-009),
+     先顯示紅包、拆開才顯示卡面只是前端的呈現;拆開紅包時 app.js 才呼叫一次 POST /api/cards/{cardId}/views。 -->
+<body data-current="sealed" data-requirements="FR-005 FR-006 FR-007 FR-008 FR-010 FR-011 FR-015 FR-017 NFR-002 NFR-009 NFR-010 SC-002">
+  <main class="page card-page">
+
+    <div class="open-stage" id="open-stage" data-card-id="{{ card.card_id }}" data-in="sealed opening normal views-loading views-offline">
+      <article class="card tpl-{{ card.template.template_id }}" id="card" data-card data-template="{{ card.template.template_id }}" aria-label="賀卡" aria-hidden="true">
+        <div class="card-decor" data-card-decor></div>
+        <div class="card-body">
+          <div class="card-art" data-card-art></div>
+          <p class="card-to"><span class="card-to-label">給</span><span data-card-to>{{ card.to_name }}</span></p>
+          <p class="card-blessing" data-card-blessing>{{ card.blessing }}</p>
+          <p class="card-from">
+            <span class="card-from-dash" aria-hidden="true">—</span><span data-card-from>{{ card.from_name }}</span>
+            <span class="card-seal" aria-hidden="true">丁<br>未</span>
+          </p>
+        </div>
+      </article>
+
+      <!-- 紅包:袋面寫「給 <收件人>」、燙金羊頭徽記、同色紅羊角捲紋壓紋,中間金色「開」 -->
+      <div class="hb tpl-{{ card.template.template_id }}" id="hb" data-in="sealed opening">
+        <div class="hb-back"></div>
+        <div class="hb-flap">
+          <div class="hb-flap-out" data-art="emboss"></div>
+          <div class="hb-flap-in"></div>
+        </div>
+        <div class="hb-front" data-art="emboss"></div>
+        <div class="hb-face">
+          <span class="hb-emblem" data-art="emblem"></span>
+          <p class="hb-to" id="hb-to"><span class="hb-to-label">給</span><b data-hb-to>{{ card.to_name }}</b></p>
+          <p class="hb-tiny">丁未・羊年大吉</p>
+        </div>
+        <button type="button" class="hb-seal" id="open" aria-label="拆紅包">開</button>
+        <p class="hb-hint" data-state="sealed">點「開」拆紅包</p>
+        <p class="sr-only" data-state="opening" role="status">紅包打開中</p>
+      </div>
+    </div>
+
+    <div class="after" data-in="sealed opening normal views-loading views-offline">
+      <p class="views" data-state="normal">瀏覽 <span id="views"></span> 次</p>
+      <p class="views" data-state="views-loading" aria-hidden="true">瀏覽 … 次</p>
+      <!-- 取不到瀏覽數(斷線,或打開之後才被下架或過期):卡片照常顯示,不顯示瀏覽數(001-Q36) -->
+      <p class="views" data-state="views-offline" aria-hidden="true"></p>
+      <p class="safety-notice">{{ description }}</p>
+      <a class="btn-gold btn-block" id="reply" href="/?replyTo={{ card.card_id }}" data-in="normal views-loading views-offline">回一張</a>
+    </div>
+
+  </main>
+</body>
+{% else %}
+<!-- 已被移除、已過期、找不到(getCardPage 的 x-page-states):收起來的紅包或空紅包,只有提示與做新卡的入口;
+     不帶出原卡的任何文字。已被移除、已過期回 200,找不到回 404。 -->
+<body data-current="{{ state }}">
+  <main class="page card-page">
+    <section class="message-page" data-state="{{ state }}">
+      <div data-art="{{ 'envelope-empty' if state == 'not-found' else 'envelope-closed' }}"></div>
+      <h1>{{ heading }}</h1>
+      <a class="btn-gold" href="/">做一張新的</a>
+    </section>
+  </main>
+</body>
+{% endif %}
+</html>
