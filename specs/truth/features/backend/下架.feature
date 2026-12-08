@@ -13,7 +13,7 @@ Feature: 站長下架賀卡
       | cardId                 | templateId  | toName   | fromName | blessing           | views | removed | createdAt                 |
       | tax-bureau-card-000001 | golden-yang | 全體市民 | 國稅局   | 新年退稅請盡快辦理 | 1     | 0       | 2027-01-25T11:00:00+08:00 |
 
-  Rule: 沒有站長憑證的下架,卡片必須維持原狀
+  Rule: 沒有站長憑證或憑證不對的下架,卡片必須維持原狀
 
     @001-旅程4 @001-US3-BE-24 @001-FR-016
     Example: 路人想下架國稅局的卡
@@ -33,7 +33,7 @@ Feature: 站長下架賀卡
         | cardId                 | removed |
         | tax-bureau-card-000001 | 0       |
 
-  Rule: 沒有站長憑證的下架,必須回原因
+  Rule: 沒有站長憑證或憑證不對的下架,必須回原因
 
     @001-旅程4 @001-US3-BE-25 @001-FR-016
     Example: 路人想下架國稅局的卡

@@ -47,6 +47,11 @@ def step_broke_open(context, visitor: str, card_name: str) -> None:
     卡片頁.break_open(context.world, visitor, card_name)
 
 
+@given('"{visitor}" 已重新整理目前的頁面')
+def step_reloaded(context, visitor: str) -> None:
+    卡片頁.reload_card(context.world, visitor)
+
+
 @given('"{card_name}" 的卡已經 "{becomes}"')
 def step_card_became(context, card_name: str, becomes: str) -> None:
     world = context.world

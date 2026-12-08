@@ -25,9 +25,9 @@ Feature: 分享連結的預覽資訊
       Given 現在時間為 "2027-01-20T10:00:00+08:00"
       And 準備一個賀卡, with table:
         | cardId                 | templateId | toName | fromName                          | blessing | views | removed | createdAt                 |
-        | html-in-name-card-0001 | yang-mimi  | 阿嬤   | <i>小明</i>&amp;                  | 新年快樂 | 0     | 0       | 2027-01-20T10:00:00+08:00 |
+        | html-in-name-card-0001 | yang-mimi  | 阿嬤   | <i>明</i>&lt;                     | 新年快樂 | 0     | 0       | 2027-01-20T10:00:00+08:00 |
       When 社群平台抓取卡片 "html-in-name-card-0001" 的分享連結
-      Then 預覽標題是 "<i>小明</i>&amp;給阿嬤的羊年賀卡"
+      Then 預覽標題是 "<i>明</i>&lt;給阿嬤的羊年賀卡"
 
   Rule: 正常的卡,預覽圖必須是這張卡模板的預覽圖
 

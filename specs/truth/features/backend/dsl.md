@@ -96,8 +96,8 @@
 | 句型參數 | 字串參數一律用雙引號包住,例如 `預覽標題是 "小明給阿嬤的羊年賀卡"`;整數參數不加引號,例如 `回卡數是 1`;Data Table 與 Examples 的格子不加引號 |
 | ISA 表格 | ISA 句型的 Data Table:第一列是欄名,API 呼叫的欄名照契約的欄位名稱,`P:` 是路徑參數、`H:` 是標頭,沒有前綴的是 JSON 本文;資料準備與資料庫驗證的欄名是資料表欄位的 camelCase(`toName` 對 `to_name`);格子以 `&` 開頭是限制式(`&matches(正規式)`、`&isNull()`),其他照字面比對。比對前依契約(OpenAPI)與 DDL 的型別先把格子轉型(例如 `views` 的 `1` 轉成整數),這是 SpecFormula 的行為,不是 Step Definition 的選擇 |
 | 資料欄位的格式 | 以 `specs/truth/data/card.dbml` 為準:時間欄(`cards.created_at`、`creation_logs.created_at`、`festivals.expires_at`)是台灣時間文字 `YYYY-MM-DDTHH:MM:SS+08:00`,表格的時間照這個格式寫、照字面比對;模板名稱在 `templates.name`,模板屬於哪個節日看 `templates.festival_id`;`templates.preview_image` 是以 `/static/` 開頭的站內路徑 |
-| 訪客的來源位址 | 測試沒有經過 Cloudflare,每位訪客用一個文件保留位址(203.0.113.0/24)當 `CF-Connecting-IP`,對照見列舉值「訪客」;ISA 表格直接寫位址 |
-| 內容寫法 | Data Table 與 Examples 的格子裡,`〔空〕` 是空字串、`〔半形空白〕` 是 U+0020、`〔全形空白〕` 是 U+3000、`〔Tab〕` 是 U+0009,記號可以連著寫(`〔半形空白〕〔全形空白〕` 是兩個字元);整格是「一個字×正整數」時,把那個字重複正整數次(`好×12` 是 12 個「好」、`😀×50` 是 50 個 😀、`👨‍👩‍👧×50` 是 50 個家庭 emoji),「一個字」指使用者看到的一個字(字素,含膚色與 ZWJ 組合的 emoji);其他格子照字面。由 `before_step` hook 代換,ISA 收到的是實際字串 |
+| 訪客的來源位址 | 測試沒有經過 Cloudflare,每位訪客用一個文件保留位址(203.0.113.0/24)當 `CF-Connecting-IP`;ISA 表格直接寫位址,不同的位址代表不同的來源。列舉值「訪客」只列需要對照來源雜湊的阿明 |
+| 內容寫法 | Data Table 與 Examples 的格子裡,`〔空〕` 是空字串、`〔半形空白〕` 是 U+0020、`〔全形空白〕` 是 U+3000、`〔Tab〕` 是 U+0009,記號可以連著寫(`〔半形空白〕〔全形空白〕` 是兩個字元);整格是「一個字×正整數」時,把那個字重複正整數次(`好×12` 是 12 個「好」、`😀×50` 是 50 個 😀、`👨‍👩‍👧×50` 是 50 個家庭 emoji),「一個字」指使用者看到的一個字(字素,含膚色與 ZWJ 組合的 emoji;以 Unicode UAX #29 擴充字素叢集為準,即 Python `regex` 的 `\X`);其他格子照字面。由 `before_step` hook 代換,ISA 收到的是實際字串 |
 | 人機驗證 token | 一律寫 `XXXX.DUMMY.TOKEN.XXXX`;測試用 app 工廠注入的假驗證器對任何非空 token 都回通過,不呼叫 Cloudflare |
 | 前一個動作 | 一句 Then 的前一個動作,是這個 Example 裡排在它前面、離它最近的那個 When;手寫的 Then 從回應紀錄取那個 When 發出的請求的回應 |
 | 預覽資訊 | 卡片頁 HTML 的 head 區(文件開頭到第一個 `<body` 標籤之前;沒有 `<body` 就是整份文件,不要求一定寫出 `<head>` 標籤)裡的 `<title>`、每一個 `<meta property="og:…">` 與 `<meta name="description">` 的值,以 HTML 解析器取出並解碼實體後的文字;不執行 JS |
