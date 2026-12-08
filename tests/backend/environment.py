@@ -25,6 +25,7 @@ from app.testing import PUBLIC_BASE_URL, build_test_app
 from app.services.clock import Clock
 from tests.backend.support.回應紀錄 import RecordingHttpClient
 from tests.backend.support.情境結束檢查 import check_contract, check_no_exceptions, check_source_not_leaked
+from tests.內容寫法 import expand_table
 
 HERE = Path(__file__).resolve().parent
 ISA_PATH = HERE / "isa.yml"
@@ -33,7 +34,7 @@ SEED_SQL = MIGRATIONS / "0001_init.sql"
 
 CLOCK = Clock()
 RECORDER = RecordingHttpClient()
-CURRENT = SimpleNamespace(admin_token="")
+CURRENT = SimpleNamespace(admin_token="", stranger_token="")
 
 def prepare_isa(workdir: Path) -> Path:
     """isa.yml 的路徑改成絕對路徑,資料規格的資料夾換成放了 migration 與實體對照檔的暫存資料夾。"""
@@ -58,7 +59,8 @@ SpecFormulaBridge.set_instance(bridge)
 bridge.isa_path = prepare_isa(Path(WORKDIR.name))
 bridge.mock_clock = CLOCK
 bridge.http_client = RECORDER
-bridge.use_token_producer(lambda _user_id: CURRENT.admin_token)
+# ISA 的 (UID="$變數") 解出的值就是要送的憑證:$站長.token 是站長憑證,$路人.token 是拿錯的憑證
+bridge.use_token_producer(lambda token: token)
 bridge.bootstrap(create_registrar())
 
 
@@ -91,6 +93,7 @@ def before_scenario(context, scenario) -> None:
             connection.exec_driver_sql(statement)
         connection.commit()
     CURRENT.admin_token = secrets.token_urlsafe(32)
+    CURRENT.stranger_token = secrets.token_urlsafe(32)
     test_app = build_test_app(
         bridge.db_sources[0].connection_url,
         clock=CLOCK,
@@ -103,6 +106,7 @@ def before_scenario(context, scenario) -> None:
     RECORDER.begin_scenario(adapter)
     runtime = context._sf_context.runtime
     runtime.state.put_object("站長.token", CURRENT.admin_token)
+    runtime.state.put_object("路人.token", CURRENT.stranger_token)
     context.sf = SimpleNamespace(
         db=db,
         http=RECORDER,
@@ -128,6 +132,9 @@ def after_step(context, step) -> None:
 
 
 def before_step(context, step) -> None:
+    # dsl.md 共用定義「內容寫法」:ISA 句型沒有自己的 Step Definition,記號在這裡換成實際字元;
+    # 句型此刻已經匹配完、參數已經擷取好,所以只改 Data Table 的格子,不改步驟文字
+    expand_table(step.table)
     RECORDER.set_step(step.step_type, f"{step.keyword} {step.name}")
 
 

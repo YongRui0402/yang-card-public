@@ -97,6 +97,18 @@ def step_open_card(context, visitor: str, card_name: str) -> None:
     world.end_action(action)
 
 
+@when('"{visitor}" 打開卡片識別碼 "{card_id}" 的分享連結')
+def step_open_card_id(context, visitor: str, card_id: str) -> None:
+    world = context.world
+    action = world.begin_action(context.step_sentence, visitor)
+    page = world.visitor(visitor).new_page()
+    goto(world, page, f"/c/{card_id}")
+    wait_or_stall(action, "頁面 load 事件", lambda: page.wait_for_load_state("load"))
+    wait_or_stall(action, '#hb、[data-state="removed"]、[data-state="expired"]、[data-state="not-found"] 其中一個看得見',
+                  lambda: page.locator(STATES).first.wait_for(state="visible"))
+    world.end_action(action)
+
+
 # --- Then ---
 
 @then('"{visitor}" 看到模板 "{template}" 的卡,寫著:')
