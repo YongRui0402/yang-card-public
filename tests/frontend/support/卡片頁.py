@@ -108,3 +108,23 @@ def press_reply(world: World, visitor_name: str, card_name: str) -> None:
         assert from_name == row[2], f"#fromName 是 {from_name!r},應為原卡的給誰 {row[2]!r}"
 
     world.eventually(check, WAIT_MS, PREFIX)
+
+
+def reload_card(world: World, visitor_name: str) -> int:
+    """已重新整理目前的頁面:在這位訪客目前的卡片頁重新載入,等到紅包 #hb 出現。回傳開始前的請求序號。"""
+    page = world.visitor(visitor_name).page
+    card_id = page.url.rstrip("/").rsplit("/", 1)[-1]
+    start_seq = world.log.next_seq
+    response = page.reload()
+    if response is None or response.status >= 500:
+        raise AssertionError(f"{PREFIX}重新整理後卡片頁打不開(HTTP {response.status if response else '無回應'})")
+    _precondition(lambda: page.locator("#hb").wait_for(state="visible"), "重新整理後的紅包 #hb")
+
+    def check() -> None:
+        assert count_visible(page, "#card") == 0, "重新整理後紅包還沒拆,卡面 #card 卻看得見"
+        assert count_visible(page, "#open") == 1, "重新整理後「開」#open 看不見"
+        posts = view_posts(world, visitor_name, card_id, start_seq)
+        assert not posts, f"重新整理時就送出了 {len(posts)} 次記瀏覽"
+
+    world.eventually(check, WAIT_MS, PREFIX)
+    return start_seq

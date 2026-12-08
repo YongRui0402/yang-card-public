@@ -47,6 +47,11 @@ def step_broke_open(context, visitor: str, card_name: str) -> None:
     卡片頁.break_open(context.world, visitor, card_name)
 
 
+@given('"{visitor}" 已重新整理目前的頁面')
+def step_reloaded(context, visitor: str) -> None:
+    卡片頁.reload_card(context.world, visitor)
+
+
 @given('"{card_name}" 的卡已經 "{becomes}"')
 def step_card_became(context, card_name: str, becomes: str) -> None:
     world = context.world
@@ -91,6 +96,18 @@ def step_open_card(context, visitor: str, card_name: str) -> None:
     action = world.begin_action(context.step_sentence, visitor, card_name)
     page = world.visitor(visitor).new_page()
     goto(world, page, f"/c/{world.card_id(card_name)}")
+    wait_or_stall(action, "頁面 load 事件", lambda: page.wait_for_load_state("load"))
+    wait_or_stall(action, '#hb、[data-state="removed"]、[data-state="expired"]、[data-state="not-found"] 其中一個看得見',
+                  lambda: page.locator(STATES).first.wait_for(state="visible"))
+    world.end_action(action)
+
+
+@when('"{visitor}" 打開卡片識別碼 "{card_id}" 的分享連結')
+def step_open_card_id(context, visitor: str, card_id: str) -> None:
+    world = context.world
+    action = world.begin_action(context.step_sentence, visitor)
+    page = world.visitor(visitor).new_page()
+    goto(world, page, f"/c/{card_id}")
     wait_or_stall(action, "頁面 load 事件", lambda: page.wait_for_load_state("load"))
     wait_or_stall(action, '#hb、[data-state="removed"]、[data-state="expired"]、[data-state="not-found"] 其中一個看得見',
                   lambda: page.locator(STATES).first.wait_for(state="visible"))

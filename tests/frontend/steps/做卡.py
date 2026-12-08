@@ -7,10 +7,15 @@ import re
 from behave import then, when
 
 from tests.frontend.support import 做卡頁
-from tests.frontend.support.世界 import ABSENT_MS, WAIT_MS, wait_or_stall
+from tests.frontend.support.世界 import ABSENT_MS, TEMPLATE_IDS, WAIT_MS, wait_or_stall
+from tests.內容寫法 import expand
 
 SHARE_URL = re.compile(r"^https://yang\.test/c/[A-Za-z0-9_-]{22}$")
-FIELDS = {"祝福": ("#blessing", "blessing")}  # 列舉(欄位):畫面欄位與建卡回應的 field
+FIELDS = {  # 列舉(欄位):畫面欄位與建卡回應的 field
+    "收件人": ("#toName", "toName"),
+    "署名": ("#fromName", "fromName"),
+    "祝福": ("#blessing", "blessing"),
+}
 INPUTS = ("#toName", "#blessing", "#fromName")
 
 
@@ -25,14 +30,17 @@ def create_posts(world, action):
 def step_make_card(context, visitor: str, template: str) -> None:
     world = context.world
     row = context.table[0]
+    # dsl.md 共用定義「內容寫法」:在步驟裡把格子的記號換成實際字元再填
+    to_name, from_name, blessing = expand(row["給誰"]), expand(row["從誰"]), expand(row["祝福"])
     action = world.begin_action(context.step_sentence, visitor)
+    action.submitted = {"to_name": to_name, "from_name": from_name, "blessing": blessing}
     page = world.visitor(visitor).new_page()
     做卡頁.goto(world, page, "/")
     wait_or_stall(action, "頁面 load 事件", lambda: page.wait_for_load_state("load"))
     做卡頁.choose_template(action, page, template)
-    做卡頁.fill(action, page, "#toName", row["給誰"])
-    做卡頁.fill(action, page, "#blessing", row["祝福"])
-    做卡頁.fill(action, page, "#fromName", row["從誰"])
+    做卡頁.fill(action, page, "#toName", to_name)
+    做卡頁.fill(action, page, "#blessing", blessing)
+    做卡頁.fill(action, page, "#fromName", from_name)
     做卡頁.submit_and_wait(action, page)
     world.end_action(action)
 
@@ -80,6 +88,47 @@ def step_sees_share_link(context, visitor: str, card_name: str) -> None:
         assert len(posts) == 1, f"POST /api/cards 送出 {len(posts)} 次,應恰好 1 次"
         assert posts[0].status == 201, f"POST /api/cards 回 {posts[0].status},應為 201"
         world.cards[card_name] = card_id
+
+    world.eventually(check, WAIT_MS)
+
+
+@then('"{visitor}" 看到剛送出的這張卡的分享連結')
+def step_sees_submitted_share_link(context, visitor: str) -> None:
+    world = context.world
+    world.stall_check("預期看到剛送出的這張卡的分享連結")
+    action = world.last_action
+    page = world.visitor(visitor).page
+    sent = action.submitted
+    expected = [(sent["to_name"].strip(), sent["from_name"].strip(), sent["blessing"].strip())]
+
+    def check() -> None:
+        assert page.locator('[data-state="created"]').is_visible(), '建成功畫面 [data-state="created"] 看不見'
+        value = page.locator("#share-url").input_value()
+        assert SHARE_URL.match(value), f"#share-url 的值是 {value!r},不符 https://yang.test/c/<22 字元>"
+        card_id = value.rsplit("/", 1)[1]
+        rows = world.server.query("SELECT to_name, from_name, blessing FROM cards WHERE card_id = :id", id=card_id)
+        assert rows == expected, f"cards 裡 {card_id} 是 {rows},應為 {expected}"
+        posts = create_posts(world, action)
+        assert len(posts) == 1, f"POST /api/cards 送出 {len(posts)} 次,應恰好 1 次"
+        assert posts[0].status == 201, f"POST /api/cards 回 {posts[0].status},應為 201"
+
+    world.eventually(check, WAIT_MS)
+
+
+@then('"{visitor}" 看到做卡頁的模板選項:')
+def step_sees_template_options(context, visitor: str) -> None:
+    world = context.world
+    world.stall_check("預期看到做卡頁的模板選項")
+    page = world.visitor(visitor).page
+    expected = [row["模板"] for row in context.table]
+
+    def check() -> None:
+        options = page.locator("#tpl-picker label.tpl-option:visible")
+        names = [(options.nth(i).text_content() or "").strip() for i in range(options.count())]
+        assert names == expected, f"看得見的模板選項是 {names},應依序是 {expected}"
+        values = [options.nth(i).locator('input[name="templateId"]').get_attribute("value") for i in range(options.count())]
+        ids = [TEMPLATE_IDS[name] for name in expected]
+        assert values == ids, f"模板選項的 templateId 是 {values},應為 {ids}"
 
     world.eventually(check, WAIT_MS)
 

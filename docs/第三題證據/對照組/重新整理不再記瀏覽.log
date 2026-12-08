@@ -1,0 +1,129 @@
+ app/static/app.js | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+USING RUNNER: tests.frontend.runner:FrontendRunner
+Feature: 做卡與分享
+  Background: 
+
+  Rule: 做卡送出成功後,必須看到這張卡的分享連結
+    Background: 
+
+  Rule: 卡片文字含網址或聯絡方式時,畫面必須顯示原因
+    Background: 
+
+  Rule: 卡片文字含網址或聯絡方式時,畫面必須標出出錯的那一欄
+    Background: 
+
+  Rule: 被拒絕的卡,畫面必須不出現分享連結
+    Background: 
+
+  Rule: 同一來源一分鐘內做太多張時,畫面必須顯示原因
+    Background: 
+
+  Rule: 節日的卡片失效時間過後,做卡頁必須顯示活動已結束
+    Background: 
+
+  Rule: 節日的卡片失效時間過後,做卡頁必須不提供做卡的表單
+    Background: 
+
+  Rule: 做卡頁必須列出目前節日的所有模板供選擇
+    Background: 
+
+  Rule: 收件人、署名或祝福去除前後空白後為空,畫面必須顯示原因
+    Background: 
+
+  Rule: 收件人、署名或祝福去除前後空白後為空,畫面必須標出出錯的那一欄
+    Background: 
+
+  Rule: 收件人、署名或祝福去除前後空白後為空,畫面必須不出現分享連結
+    Background: 
+
+  Rule: 收件人、署名或祝福超過字數上限,畫面必須顯示原因
+    Background: 
+
+  Rule: 收件人、署名或祝福超過字數上限,畫面必須標出出錯的那一欄
+    Background: 
+
+  Rule: 收件人、署名或祝福超過字數上限,畫面必須不出現分享連結
+    Background: 
+
+Feature: 回一張
+  Background: 
+
+  Rule: 按「回一張」進到做卡頁時,必須已經填好對調的名字
+    Background: 
+
+  Rule: 從「回一張」送出的卡,必須標明它回覆的原卡
+    Background: 
+
+  Rule: 改掉預填的名字再送出,卡片必須照改過的名字建立
+    Background: 
+
+Feature: 打開與拆開賀卡
+  Background: 
+
+  Rule: 拆開紅包後,必須看到這張卡的模板、給誰、從誰與祝福
+    Background: 
+
+  Rule: 拆開紅包後,卡片下方必須顯示非官方提示
+    Background: 
+
+  Rule: 拆開紅包時,必須記一次瀏覽並顯示加完之後的瀏覽數
+    Background: 
+
+    Example: 阿嬤拆開兩次後重新整理頁面,第三次拆開小明的卡
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.004s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      Given 現在是台灣時間 "2027-01-20 10:30" ... passed in 0.029s
+      And 有一張用模板 "羊咩咩拜年" 做的卡: ... passed in 0.002s
+        | 給誰 | 從誰 | 祝福              |
+        | 阿嬤 | 小明 | 2027 羊年行大運,身體健康 |
+      And "阿嬤" 已拆開 "小明給阿嬤" 的紅包 ... passed in 2.322s
+      And "阿嬤" 已拆開 "小明給阿嬤" 的紅包 ... passed in 2.294s
+      And "阿嬤" 已重新整理目前的頁面 ... passed in 0.097s
+      When "阿嬤" 拆開紅包 ... passed in 5.063s
+      Then "阿嬤" 看到這張卡的瀏覽數是 3 ... failed in 0.000s
+ASSERT FAILED: When 等不到:#views 顯示數字或 .views[data-state="views-offline"] 看得見;預期看到這張卡的瀏覽數是 3
+
+  Rule: 正常的卡只打開、還沒拆紅包,必須不記瀏覽
+    Background: 
+
+  Rule: 拆開紅包後,卡面必須照原樣顯示使用者寫的文字
+    Background: 
+
+  Rule: 拆開紅包後,必須提供「回一張」
+    Background: 
+
+  Rule: 已被移除或已過期的卡,打開時必須顯示對應的提示
+    Background: 
+
+  Rule: 已被移除或已過期的卡,打開時必須提供做新卡的入口
+    Background: 
+
+  Rule: 已被移除或已過期的卡,打開時必須沒有「回一張」
+    Background: 
+
+  Rule: 已被移除或已過期的卡,打開時必須不顯示卡片內容
+    Background: 
+
+  Rule: 已被移除或已過期的卡,打開時必須不記瀏覽
+    Background: 
+
+  Rule: 打開不存在的分享連結,必須顯示「找不到這張卡」
+    Background: 
+
+  Rule: 打開不存在的分享連結,必須提供做新卡的入口
+    Background: 
+
+
+Failing scenarios:
+  specs/truth/features/frontend/看卡.feature:80  阿嬤拆開兩次後重新整理頁面,第三次拆開小明的卡
+
+0 features passed, 1 failed, 2 skipped
+0 rules passed, 1 failed, 29 skipped
+0 scenarios passed, 1 failed, 72 skipped
+7 steps passed, 1 failed, 347 skipped
+Took 0min 0.000s
+exit=1

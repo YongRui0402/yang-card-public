@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from urllib.parse import parse_qs, urlsplit
 
-from behave import then, when
+from behave import given, then, when
 
 from tests.frontend.support.世界 import WAIT_MS, card_row, wait_or_stall
 
@@ -64,3 +64,19 @@ def step_reply_recorded(context, visitor: str, card_name: str) -> None:
         assert row[7] == original_id, f"cards.reply_to_card_id 是 {row[7]!r},應為 {original_id!r}"
 
     world.eventually(check, WAIT_MS)
+
+
+@given('"{visitor}" 已把做卡頁的 "{field}" 改成 "{value}"')
+def step_changed_field(context, visitor: str, field: str, value: str) -> None:
+    from tests.frontend.steps.做卡 import FIELDS, INPUTS
+
+    world = context.world
+    page = world.visitor(visitor).page
+    selector, _ = FIELDS[field]
+    others = {other: page.locator(other).input_value() for other in INPUTS if other != selector}
+    page.locator(selector).fill(value)
+    actual = page.locator(selector).input_value()
+    assert actual == value, f"前置狀態建立失敗:{selector} 的值是 {actual!r},應為 {value!r}"
+    for other, before in others.items():
+        after = page.locator(other).input_value()
+        assert after == before, f"前置狀態建立失敗:{other} 的值從 {before!r} 變成 {after!r}"
