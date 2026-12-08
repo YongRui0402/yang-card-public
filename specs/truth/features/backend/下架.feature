@@ -49,7 +49,7 @@ Feature: 站長下架賀卡
       When (UID="$路人.token") 站長下架一張卡, call table:
         | P:cardId               |
         | tax-bureau-card-000001 |
-      Then 站長下架一張卡(401)回應, with table:
+      Then 站長下架一張卡(403)回應, with table:
         | code                     | message      |
         | ADMIN_CREDENTIAL_INVALID | 沒有站長權限 |
 

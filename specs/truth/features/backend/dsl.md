@@ -12,7 +12,7 @@
 |---|---|---|
 | 建卡 `POST /api/cards`(summary「建立一張賀卡」)的請求欄位、`CF-Connecting-IP` 標頭、201/400/409/429 回應與 `Location` 標頭 | 正式 | `specs/truth/contracts/card.openapi.yaml` 的 `createCard` |
 | 記瀏覽 `POST /api/cards/{cardId}/views`(summary「記一次瀏覽」)的 200/410 回應 | 正式 | `specs/truth/contracts/card.openapi.yaml` 的 `recordCardView` |
-| 站長下架 `POST /api/admin/cards/{cardId}/takedown`(summary「站長下架一張卡」)的 `Authorization: Bearer`、200/401/404 回應 | 正式 | `specs/truth/contracts/card.openapi.yaml` 的 `takedownCard` 與 `securitySchemes.adminToken` |
+| 站長下架 `POST /api/admin/cards/{cardId}/takedown`(summary「站長下架一張卡」)的 `Authorization: Bearer`、200/401/403/404 回應 | 正式 | `specs/truth/contracts/card.openapi.yaml` 的 `takedownCard` 與 `securitySchemes.adminToken` |
 | 錯誤碼與訊息 `TO_NAME_REQUIRED`、`FROM_NAME_REQUIRED`、`BLESSING_REQUIRED`、`TO_NAME_TOO_LONG`、`FROM_NAME_TOO_LONG`、`BLESSING_TOO_LONG`、`CONTACT_INFO_NOT_ALLOWED`、`RATE_LIMITED_PER_MINUTE`、`FESTIVAL_ENDED`、`CARD_NOT_FOUND`、`CARD_REMOVED`、`CARD_EXPIRED`、`ADMIN_CREDENTIAL_MISSING`、`ADMIN_CREDENTIAL_INVALID` | 正式 | `specs/truth/contracts/card.openapi.yaml` 的 `components.schemas.Error` 的 `x-messages` |
 | 卡片頁 `GET /c/{cardId}` 的預覽資訊(`og:title`、`og:image`、`og:url`、`og:description`、`<title>`)與已被移除狀態不得含原卡文字 | 正式 | `specs/truth/contracts/card.openapi.yaml` 的 `getCardPage` 的 `x-page-states` |
 | 社群平台爬蟲只讀 HTML、不執行 JS | 假設 | `specs/plans/001-greeting-card/plan.md` 端點盤點 E5 只記在盤點表,沒有規格檔;寫法見 `specs/plans/001-greeting-card/features/系統分析假設.md`「LINE 爬蟲」列 |
@@ -161,7 +161,8 @@ When 只負責做動作與記錄,不做判斷,同步的請求沒有回應才算�
 | `記一次瀏覽(200)回應, with table:` | 無 | • `views`(必填):加完之後的瀏覽數,整數 | 無 | ISA 回應驗證。① 狀態碼 200;`views` 等於表格 | 001-US1-BE-17、001-US1-BE-18、001-US1-BE-19、001-US1-BE-37、001-US1-BE-38 |
 | `記一次瀏覽(410)回應, with table:` | 無 | • `code`(必填):錯誤碼<br>• `message`(必填):錯誤訊息原文 | 無 | ISA 回應驗證。① 狀態碼 410;`code`、`message` 與表格相同 | 001-US3-BE-22、001-US1-BE-23 |
 | `站長下架一張卡(200)回應, with table:` | 無 | • `cardId`(必填):卡片識別碼<br>• `status`(必填):卡片現在的狀態 | 無 | ISA 回應驗證。① 狀態碼 200;`cardId`、`status` 與表格相同 | 001-US3-BE-26 |
-| `站長下架一張卡(401)回應, with table:` | 無 | • `code`(必填):錯誤碼<br>• `message`(必填):錯誤訊息原文 | 無 | ISA 回應驗證。① 狀態碼 401;`code`、`message` 與表格相同(沒帶憑證是 `ADMIN_CREDENTIAL_MISSING`,憑證不對是 `ADMIN_CREDENTIAL_INVALID`,訊息都是「沒有站長權限」) | 001-US3-BE-25、001-US3-BE-42 |
+| `站長下架一張卡(401)回應, with table:` | 無 | • `code`(必填):錯誤碼<br>• `message`(必填):錯誤訊息原文 | 無 | ISA 回應驗證。① 狀態碼 401;`code`、`message` 與表格相同 | 001-US3-BE-25 |
+| `站長下架一張卡(403)回應, with table:` | 無 | • `code`(必填):錯誤碼<br>• `message`(必填):錯誤訊息原文 | 無 | ISA 回應驗證。① 狀態碼 403;`code`、`message` 與表格相同(帶了站長憑證但不符) | 001-US3-BE-42 |
 | `站長下架一張卡(404)回應, with table:` | 無 | • `code`(必填):錯誤碼<br>• `message`(必填):錯誤訊息原文 | 無 | ISA 回應驗證。① 狀態碼 404;`code`、`message` 與表格相同 | 001-US3-BE-43 |
 | `應該存在一個賀卡, with table:` | 無 | • `cardId`(可選):卡片識別碼<br>• `templateId`(可選):模板識別碼<br>• `toName`(可選):給誰<br>• `fromName`(可選):從誰<br>• `blessing`(可選):祝福<br>• `views`(可選):瀏覽數,整數<br>• `removed`(可選):`0` 或 `1`<br>• `replyToCardId`(可選):回覆的原卡識別碼,`&isNull()` 表示沒有<br>• `createdAt`(可選):台灣時間 `YYYY-MM-DDTHH:MM:SS+08:00` | 無 | ISA 資料庫驗證。② `cards` 裡恰好有一筆列的每一欄都等於表格(或符合限制式);找不到或多於一筆即失敗 | 001-US1-BE-04、001-US1-BE-17、001-US1-BE-18、001-US1-BE-19、001-US1-BE-21、001-US1-BE-37、001-US1-BE-38、001-US1-BE-39、001-US2-BE-05、001-US2-BE-28、001-US3-BE-20、001-US3-BE-24、001-US3-BE-26、001-US3-BE-41 |
 | `應該不存在一個賀卡, with table:` | 無 | • `cardId`(可選):卡片識別碼<br>• `templateId`(可選):模板識別碼<br>• `toName`(可選):給誰<br>• `fromName`(可選):從誰<br>• `blessing`(可選):祝福<br>• `views`(可選):瀏覽數,整數<br>• `removed`(可選):`0` 或 `1`<br>• `replyToCardId`(可選):回覆的原卡識別碼,`&isNull()` 表示沒有<br>• `createdAt`(可選):台灣時間 `YYYY-MM-DDTHH:MM:SS+08:00` | 無 | ISA 資料庫驗證。③ `cards` 裡沒有任何一筆列的每一欄都等於表格 | 001-US1-BE-06、001-US1-BE-08、001-US1-BE-10 |
