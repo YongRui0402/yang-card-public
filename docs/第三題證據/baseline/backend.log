@@ -1,0 +1,54 @@
+/home/dev/projects/yang-card/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+USING RUNNER: tests.backend.runner:BackendRunner
+specs/truth/features/backend/下架.feature  LOG_INFO:httpx: HTTP Request: POST http://testserver/api/admin/cards/tax-bureau-card-000001/takedown "HTTP/1.1 401 Unauthorized"
+.LOG_INFO:httpx: HTTP Request: POST http://testserver/api/admin/cards/tax-bureau-card-000001/takedown "HTTP/1.1 401 Unauthorized"
+.LOG_INFO:httpx: HTTP Request: POST http://testserver/api/admin/cards/tax-bureau-card-000001/takedown "HTTP/1.1 200 OK"
+.
+specs/truth/features/backend/卡片預覽.feature  LOG_INFO:httpx: HTTP Request: GET http://testserver/c/xiaoming-to-grandma-01 "HTTP/1.1 200 OK"
+.LOG_INFO:httpx: HTTP Request: GET http://testserver/c/xiaoming-to-grandma-01 "HTTP/1.1 200 OK"
+.LOG_INFO:httpx: HTTP Request: GET http://testserver/c/xiaoming-to-grandma-01 "HTTP/1.1 200 OK"
+.LOG_INFO:httpx: HTTP Request: GET http://testserver/c/tax-bureau-card-000001 "HTTP/1.1 200 OK"
+.LOG_INFO:httpx: HTTP Request: GET http://testserver/c/tax-bureau-card-000001 "HTTP/1.1 200 OK"
+.
+specs/truth/features/backend/建卡.feature  LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+.LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+.LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+.LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+.LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+.LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 400 Bad Request"
+.LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 400 Bad Request"
+.LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 429 Too Many Requests"
+.LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 429 Too Many Requests"
+.LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 409 Conflict"
+.LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 409 Conflict"
+.
+specs/truth/features/backend/瀏覽數.feature  LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards/xiaoming-to-grandma-01/views "HTTP/1.1 200 OK"
+.LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards/tax-bureau-card-000001/views "HTTP/1.1 200 OK"
+.LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards/xiaohua-to-grandpa-001/views "HTTP/1.1 200 OK"
+.LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards/tax-bureau-card-000001/views "HTTP/1.1 410 Gone"
+.LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards/xiaohua-to-grandpa-001/views "HTTP/1.1 410 Gone"
+.LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards/tax-bureau-card-000001/views "HTTP/1.1 410 Gone"
+.LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards/xiaohua-to-grandpa-001/views "HTTP/1.1 410 Gone"
+.
+
+4 features passed, 0 failed, 0 skipped
+20 rules passed, 0 failed, 0 skipped
+26 scenarios passed, 0 failed, 0 skipped
+131 steps passed, 0 failed, 0 skipped
+Took 0min 0.000s

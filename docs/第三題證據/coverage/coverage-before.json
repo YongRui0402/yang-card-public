@@ -1,0 +1,58 @@
+{
+  "plan": "001",
+  "written": "/tmp/claude-session/q3/before-需求覆蓋.md",
+  "fr_by_endpoint": {
+    "backend": 9,
+    "frontend": 10
+  },
+  "missing": [
+    "FR-001",
+    "FR-003",
+    "FR-004",
+    "FR-007",
+    "FR-013"
+  ],
+  "pending_clarification": [],
+  "checks": [
+    {
+      "rule": "每條 FR 至少有一個 Example 標到它,或列在退回清單〈不寫成 Example 的需求〉、〈展不開的步驟〉",
+      "result": "不過",
+      "evidence": "5 個不符項",
+      "violations": [
+        {
+          "requirement": "FR-001",
+          "reason": "FR-001「系統必須在做卡頁列出目前節日(羊年)的所有模板供使用者選擇」沒有任何 Example 標 @001-FR-001。照 spec.md 寫明的值在負責的端點補 Example(沒有旅程走到就標 @001-規格),或在退回清單〈不寫成 Example 的需求〉寫明交給量測、人工或結構;規格沒寫結果的,在〈展不開的步驟〉的步驟原文開頭寫 FR-001 退回待釐清"
+        },
+        {
+          "requirement": "FR-003",
+          "reason": "FR-003「給誰、從誰與祝福皆為必填」沒有任何 Example 標 @001-FR-003。照 spec.md 寫明的值在負責的端點補 Example(沒有旅程走到就標 @001-規格),或在退回清單〈不寫成 Example 的需求〉寫明交給量測、人工或結構;規格沒寫結果的,在〈展不開的步驟〉的步驟原文開頭寫 FR-003 退回待釐清"
+        },
+        {
+          "requirement": "FR-004",
+          "reason": "FR-004「給誰與從誰各不得超過 12 個字,祝福不得超過 50 個字(一個 emoji 算…」沒有任何 Example 標 @001-FR-004。照 spec.md 寫明的值在負責的端點補 Example(沒有旅程走到就標 @001-規格),或在退回清單〈不寫成 Example 的需求〉寫明交給量測、人工或結構;規格沒寫結果的,在〈展不開的步驟〉的步驟原文開頭寫 FR-004 退回待釐清"
+        },
+        {
+          "requirement": "FR-007",
+          "reason": "FR-007「打開不存在的分享連結時,系統必須顯示「找不到這張卡」與做新卡的入口」沒有任何 Example 標 @001-FR-007。照 spec.md 寫明的值在負責的端點補 Example(沒有旅程走到就標 @001-規格),或在退回清單〈不寫成 Example 的需求〉寫明交給量測、人工或結構;規格沒寫結果的,在〈展不開的步驟〉的步驟原文開頭寫 FR-007 退回待釐清"
+        },
+        {
+          "requirement": "FR-013",
+          "reason": "FR-013「每張卡必須屬於一個節日與該節日的一個模板」沒有任何 Example 標 @001-FR-013。照 spec.md 寫明的值在負責的端點補 Example(沒有旅程走到就標 @001-規格),或在退回清單〈不寫成 Example 的需求〉寫明交給量測、人工或結構;規格沒寫結果的,在〈展不開的步驟〉的步驟原文開頭寫 FR-013 退回待釐清"
+        }
+      ]
+    },
+    {
+      "rule": "標 @001-規格 的 Example 標的 FR、NFR 都存在於 spec.md",
+      "result": "過",
+      "evidence": "規格的 Example 標的需求都在 spec.md",
+      "violations": []
+    },
+    {
+      "rule": "〈不寫成 Example 的需求〉列的 FR 存在於 spec.md,而且沒有 Example 標到它",
+      "result": "過",
+      "evidence": "退回清單列了 0 條不寫成 Example 的 FR,都對得上",
+      "violations": []
+    }
+  ],
+  "passed": false
+}

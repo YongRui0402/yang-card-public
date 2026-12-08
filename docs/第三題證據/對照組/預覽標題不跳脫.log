@@ -1,0 +1,126 @@
+ app/templates/card.html | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+/home/dev/projects/yang-card/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+USING RUNNER: tests.backend.runner:BackendRunner
+Feature: 站長下架賀卡
+  Background: 
+
+  Rule: 沒有站長憑證的下架,卡片必須維持原狀
+    Background: 
+
+  Rule: 沒有站長憑證的下架,必須回原因
+    Background: 
+
+  Rule: 站長下架後,卡片必須變成已被移除
+    Background: 
+
+  Rule: 站長下架不存在的卡,必須回找不到這張卡
+    Background: 
+
+Feature: 分享連結的預覽資訊
+  Background: 
+
+  Rule: 正常的卡,預覽標題必須是「<從誰>給<給誰>的羊年賀卡」
+    Background: 
+
+    Example: 從誰寫了 HTML 樣式的文字,預覽標題照原樣是文字
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.006s
+        | cardId                 | templateId | toName | fromName       | blessing | views | removed | createdAt                 |
+        | html-in-name-card-0001 | yang-mimi  | 阿嬤     | <i>小明</i>&amp; | 新年快樂     | 0     | 0       | 2027-01-20T10:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: GET http://testserver/c/html-in-name-card-0001 "HTTP/1.1 200 OK"
+      When 社群平台抓取卡片 "html-in-name-card-0001" 的分享連結 ... passed in 0.038s
+      Then 預覽標題是 "<i>小明</i>&amp;給阿嬤的羊年賀卡" ... failed in 0.001s
+ASSERT FAILED: og:title 不等於預期的標題
+
+  Rule: 正常的卡,預覽圖必須是這張卡模板的預覽圖
+    Background: 
+
+  Rule: 預覽必須連到這張卡的分享連結
+    Background: 
+
+  Rule: 已被移除的卡,預覽標題必須是「這張卡已被移除」
+    Background: 
+
+  Rule: 已被移除的卡,預覽資訊必須不帶出原卡的文字
+    Background: 
+
+Feature: 建立賀卡
+  Background: 
+
+  Rule: 建卡成功時,必須回這張卡的分享連結
+    Background: 
+
+  Rule: 建卡成功時,必須存下送出的模板與文字
+    Background: 
+
+  Rule: 從回一張建的卡,必須記下它回覆的原卡
+    Background: 
+
+  Rule: 卡片文字含網址或聯絡方式時,卡片必須不被建立
+    Background: 
+
+  Rule: 卡片文字含網址或聯絡方式時,必須回原因與出錯的欄位
+    Background: 
+
+  Rule: 不含網址或聯絡方式的文字,卡片必須建立
+    Background: 
+
+  Rule: 同一來源一分鐘內已建 5 張時,第 6 張必須不被建立
+    Background: 
+
+  Rule: 同一來源一分鐘內已建 5 張時,必須回原因
+    Background: 
+
+  Rule: 節日的卡片失效時間過後,卡片必須不被建立
+    Background: 
+
+  Rule: 節日的卡片失效時間過後建卡,必須回原因
+    Background: 
+
+  Rule: 給誰、從誰或祝福去除前後空白後為空,必須回原因與出錯的欄位
+    Background: 
+
+  Rule: 給誰、從誰或祝福去除前後空白後為空,卡片必須不被建立
+    Background: 
+
+  Rule: 給誰、從誰與祝福在字數上限之內,卡片必須建立
+    Background: 
+
+  Rule: 給誰、從誰或祝福超過字數上限,必須回原因與出錯的欄位
+    Background: 
+
+  Rule: 給誰、從誰或祝福超過字數上限,卡片必須不被建立
+    Background: 
+
+Feature: 記瀏覽數
+  Background: 
+
+  Rule: 正常的卡記一次瀏覽,瀏覽數必須加 1
+    Background: 
+
+  Rule: 已被移除或已過期的卡,記瀏覽時瀏覽數必須不變
+    Background: 
+
+  Rule: 已被移除或已過期的卡,記瀏覽時必須回原因
+    Background: 
+
+  Rule: 社群平台抓取分享連結產生預覽時,瀏覽數必須不變
+    Background: 
+
+
+Failing scenarios:
+  specs/truth/features/backend/卡片預覽.feature:24  從誰寫了 HTML 樣式的文字,預覽標題照原樣是文字
+
+0 features passed, 1 failed, 3 skipped
+0 rules passed, 1 failed, 27 skipped
+0 scenarios passed, 1 failed, 77 skipped
+4 steps passed, 1 failed, 346 skipped
+Took 0min 0.000s
+exit=1

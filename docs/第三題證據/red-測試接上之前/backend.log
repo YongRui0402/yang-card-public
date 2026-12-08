@@ -1,0 +1,1424 @@
+/home/dev/projects/yang-card/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+USING RUNNER: tests.backend.runner:BackendRunner
+Feature: 站長下架賀卡
+  Background: 
+
+  Rule: 沒有站長憑證的下架,卡片必須維持原狀
+    Background: 
+
+    Example: 路人想下架國稅局的卡
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      And 現在時間為 "2027-01-25T12:05:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.004s
+        | cardId                 | templateId  | toName | fromName | blessing  | views | removed | createdAt                 |
+        | tax-bureau-card-000001 | golden-yang | 全體市民   | 國稅局      | 新年退稅請盡快辦理 | 1     | 0       | 2027-01-25T11:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/admin/cards/tax-bureau-card-000001/takedown "HTTP/1.1 401 Unauthorized"
+      When (No Actor) 站長下架一張卡, call table: ... passed in 0.028s
+        | P:cardId               |
+        | tax-bureau-card-000001 |
+      Then 應該存在一個賀卡, with table: ... passed in 0.002s
+        | cardId                 | removed |
+        | tax-bureau-card-000001 | 0       |
+
+    Example: 路人拿錯的憑證想下架國稅局的卡
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      And 現在時間為 "2027-01-25T12:05:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.002s
+        | cardId                 | templateId  | toName | fromName | blessing  | views | removed | createdAt                 |
+        | tax-bureau-card-000001 | golden-yang | 全體市民   | 國稅局      | 新年退稅請盡快辦理 | 1     | 0       | 2027-01-25T11:00:00+08:00 |
+      When (UID="$路人.token") 站長下架一張卡, call table: ... error in 0.118s
+        | P:cardId               |
+        | tax-bureau-card-000001 |
+Traceback (most recent call last):
+  File "/home/dev/projects/yang-card/.venv/lib/python3.12/site-packages/behave/model.py", line 1991, in run
+    match.run(runner.context)
+  File "/home/dev/projects/yang-card/.venv/lib/python3.12/site-packages/behave/matchers.py", line 105, in run
+    self.func(context, *args, **kwargs)
+  File "/home/dev/projects/yang-card/.venv/lib/python3.12/site-packages/specformula/bdd/behave/plugin/step_matcher_adapter.py", line 70, in do_execute
+    self.binding.execute(
+  File "/home/dev/projects/yang-card/.venv/lib/python3.12/site-packages/specformula/bdd/integration/instruction_bindings.py", line 97, in execute
+    self.executor.execute(
+  File "/home/dev/projects/yang-card/.venv/lib/python3.12/site-packages/specformula/bdd/plugin/builtin/isa_plugin.py", line 327, in execute
+    resolved = invocation.resolve_variable(user_id)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/projects/yang-card/.venv/lib/python3.12/site-packages/specformula/bdd/plugin/invocation.py", line 72, in resolve_variable
+    return self._resolver.resolve(reference)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/projects/yang-card/.venv/lib/python3.12/site-packages/specformula/core/symbols/resolver.py", line 181, in resolve
+    raise SpecFormulaLookupError(
+specformula.core.error.exceptions.SpecFormulaLookupError: [SYMBOL_VAR_KEY_NOT_FOUND] ScenarioContext 中找不到變數 '路人.token'
+
+
+  Rule: 沒有站長憑證的下架,必須回原因
+    Background: 
+
+    Example: 路人想下架國稅局的卡
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      And 現在時間為 "2027-01-25T12:05:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.002s
+        | cardId                 | templateId  | toName | fromName | blessing  | views | removed | createdAt                 |
+        | tax-bureau-card-000001 | golden-yang | 全體市民   | 國稅局      | 新年退稅請盡快辦理 | 1     | 0       | 2027-01-25T11:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/admin/cards/tax-bureau-card-000001/takedown "HTTP/1.1 401 Unauthorized"
+      When (No Actor) 站長下架一張卡, call table: ... passed in 0.010s
+        | P:cardId               |
+        | tax-bureau-card-000001 |
+      Then 站長下架一張卡(401)回應, with table: ... passed in 0.001s
+        | code                     | message |
+        | ADMIN_CREDENTIAL_MISSING | 沒有站長權限  |
+
+    Example: 路人拿錯的憑證想下架國稅局的卡
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      And 現在時間為 "2027-01-25T12:05:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.003s
+        | cardId                 | templateId  | toName | fromName | blessing  | views | removed | createdAt                 |
+        | tax-bureau-card-000001 | golden-yang | 全體市民   | 國稅局      | 新年退稅請盡快辦理 | 1     | 0       | 2027-01-25T11:00:00+08:00 |
+      When (UID="$路人.token") 站長下架一張卡, call table: ... error in 0.001s
+        | P:cardId               |
+        | tax-bureau-card-000001 |
+Traceback (most recent call last):
+  File "/home/dev/projects/yang-card/.venv/lib/python3.12/site-packages/behave/model.py", line 1991, in run
+    match.run(runner.context)
+  File "/home/dev/projects/yang-card/.venv/lib/python3.12/site-packages/behave/matchers.py", line 105, in run
+    self.func(context, *args, **kwargs)
+  File "/home/dev/projects/yang-card/.venv/lib/python3.12/site-packages/specformula/bdd/behave/plugin/step_matcher_adapter.py", line 70, in do_execute
+    self.binding.execute(
+  File "/home/dev/projects/yang-card/.venv/lib/python3.12/site-packages/specformula/bdd/integration/instruction_bindings.py", line 97, in execute
+    self.executor.execute(
+  File "/home/dev/projects/yang-card/.venv/lib/python3.12/site-packages/specformula/bdd/plugin/builtin/isa_plugin.py", line 327, in execute
+    resolved = invocation.resolve_variable(user_id)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/projects/yang-card/.venv/lib/python3.12/site-packages/specformula/bdd/plugin/invocation.py", line 72, in resolve_variable
+    return self._resolver.resolve(reference)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/dev/projects/yang-card/.venv/lib/python3.12/site-packages/specformula/core/symbols/resolver.py", line 181, in resolve
+    raise SpecFormulaLookupError(
+specformula.core.error.exceptions.SpecFormulaLookupError: [SYMBOL_VAR_KEY_NOT_FOUND] ScenarioContext 中找不到變數 '路人.token'
+
+
+  Rule: 站長下架後,卡片必須變成已被移除
+    Background: 
+
+    Example: 站長下架國稅局的卡
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      And 現在時間為 "2027-01-25T12:05:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.002s
+        | cardId                 | templateId  | toName | fromName | blessing  | views | removed | createdAt                 |
+        | tax-bureau-card-000001 | golden-yang | 全體市民   | 國稅局      | 新年退稅請盡快辦理 | 1     | 0       | 2027-01-25T11:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/admin/cards/tax-bureau-card-000001/takedown "HTTP/1.1 200 OK"
+      When (UID="$站長.token") 站長下架一張卡, call table: ... passed in 0.013s
+        | P:cardId               |
+        | tax-bureau-card-000001 |
+      Then 站長下架一張卡(200)回應, with table: ... passed in 0.000s
+        | cardId                 | status  |
+        | tax-bureau-card-000001 | removed |
+      And 應該存在一個賀卡, with table: ... passed in 0.001s
+        | cardId                 | removed | toName | fromName | blessing  |
+        | tax-bureau-card-000001 | 1       | 全體市民   | 國稅局      | 新年退稅請盡快辦理 |
+
+  Rule: 站長下架不存在的卡,必須回找不到這張卡
+    Background: 
+
+    Example: 站長打錯識別碼
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      And 現在時間為 "2027-01-25T12:05:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.002s
+        | cardId                 | templateId  | toName | fromName | blessing  | views | removed | createdAt                 |
+        | tax-bureau-card-000001 | golden-yang | 全體市民   | 國稅局      | 新年退稅請盡快辦理 | 1     | 0       | 2027-01-25T11:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/admin/cards/no-such-card-000000001/takedown "HTTP/1.1 404 Not Found"
+      When (UID="$站長.token") 站長下架一張卡, call table: ... passed in 0.012s
+        | P:cardId               |
+        | no-such-card-000000001 |
+      Then 站長下架一張卡(404)回應, with table: ... passed in 0.000s
+        | code           | message |
+        | CARD_NOT_FOUND | 找不到這張卡  |
+
+Feature: 分享連結的預覽資訊
+  Background: 
+
+  Rule: 正常的卡,預覽標題必須是「<從誰>給<給誰>的羊年賀卡」
+    Background: 
+
+    Example: 小明給阿嬤的卡貼進 LINE
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.002s
+        | cardId                 | templateId | toName | fromName | blessing        | views | removed | createdAt                 |
+        | xiaoming-to-grandma-01 | yang-mimi  | 阿嬤     | 小明       | 2027 羊年行大運,身體健康 | 0     | 0       | 2027-01-20T10:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: GET http://testserver/c/xiaoming-to-grandma-01 "HTTP/1.1 200 OK"
+      When 社群平台抓取卡片 "xiaoming-to-grandma-01" 的分享連結 ... passed in 0.021s
+      Then 預覽標題是 "小明給阿嬤的羊年賀卡" ... passed in 0.001s
+
+    Example: 從誰寫了 HTML 樣式的文字,預覽標題照原樣是文字
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.002s
+        | cardId                 | templateId | toName | fromName       | blessing | views | removed | createdAt                 |
+        | html-in-name-card-0001 | yang-mimi  | 阿嬤     | <i>小明</i>&amp; | 新年快樂     | 0     | 0       | 2027-01-20T10:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: GET http://testserver/c/html-in-name-card-0001 "HTTP/1.1 200 OK"
+      When 社群平台抓取卡片 "html-in-name-card-0001" 的分享連結 ... passed in 0.013s
+      Then 預覽標題是 "<i>小明</i>&amp;給阿嬤的羊年賀卡" ... passed in 0.001s
+
+  Rule: 正常的卡,預覽圖必須是這張卡模板的預覽圖
+    Background: 
+
+    Example: 小明給阿嬤的卡貼進 LINE
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.003s
+        | cardId                 | templateId | toName | fromName | blessing        | views | removed | createdAt                 |
+        | xiaoming-to-grandma-01 | yang-mimi  | 阿嬤     | 小明       | 2027 羊年行大運,身體健康 | 0     | 0       | 2027-01-20T10:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: GET http://testserver/c/xiaoming-to-grandma-01 "HTTP/1.1 200 OK"
+      When 社群平台抓取卡片 "xiaoming-to-grandma-01" 的分享連結 ... passed in 0.015s
+      Then 預覽圖是模板 "羊咩咩拜年" 的預覽圖 ... passed in 0.001s
+
+  Rule: 預覽必須連到這張卡的分享連結
+    Background: 
+
+    Example: 小明給阿嬤的卡貼進 LINE
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.002s
+        | cardId                 | templateId | toName | fromName | blessing        | views | removed | createdAt                 |
+        | xiaoming-to-grandma-01 | yang-mimi  | 阿嬤     | 小明       | 2027 羊年行大運,身體健康 | 0     | 0       | 2027-01-20T10:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: GET http://testserver/c/xiaoming-to-grandma-01 "HTTP/1.1 200 OK"
+      When 社群平台抓取卡片 "xiaoming-to-grandma-01" 的分享連結 ... passed in 0.015s
+      Then 預覽連結是卡片 "xiaoming-to-grandma-01" 的分享連結 ... passed in 0.000s
+
+  Rule: 已被移除的卡,預覽標題必須是「這張卡已被移除」
+    Background: 
+
+    Example: 冒充國稅局的卡被站長下架後再貼進 LINE
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      Given 現在時間為 "2027-01-25T12:00:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.002s
+        | cardId                 | templateId  | toName | fromName | blessing  | views | removed | createdAt                 |
+        | tax-bureau-card-000001 | golden-yang | 全體市民   | 國稅局      | 新年退稅請盡快辦理 | 1     | 1       | 2027-01-25T11:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: GET http://testserver/c/tax-bureau-card-000001 "HTTP/1.1 200 OK"
+      When 社群平台抓取卡片 "tax-bureau-card-000001" 的分享連結 ... passed in 0.013s
+      Then 預覽標題是 "這張卡已被移除" ... passed in 0.000s
+
+  Rule: 已被移除的卡,預覽資訊必須不帶出原卡的文字
+    Background: 
+
+    Example: 冒充國稅局的卡被站長下架後再貼進 LINE
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      Given 現在時間為 "2027-01-25T12:00:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.001s
+        | cardId                 | templateId  | toName | fromName | blessing  | views | removed | createdAt                 |
+        | tax-bureau-card-000001 | golden-yang | 全體市民   | 國稅局      | 新年退稅請盡快辦理 | 1     | 1       | 2027-01-25T11:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: GET http://testserver/c/tax-bureau-card-000001 "HTTP/1.1 200 OK"
+      When 社群平台抓取卡片 "tax-bureau-card-000001" 的分享連結 ... passed in 0.013s
+      Then 預覽資訊不含下列原卡文字: ... passed in 0.001s
+        | 文字        |
+        | 全體市民      |
+        | 國稅局       |
+        | 新年退稅請盡快辦理 |
+        | 金羊納福      |
+
+Feature: 建立賀卡
+  Background: 
+
+  Rule: 建卡成功時,必須回這張卡的分享連結
+    Background: 
+
+    Example: 小明用羊咩咩拜年做卡給阿嬤
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.016s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing        | turnstileToken        |
+        | 203.0.113.1        | yang-mimi  | 阿嬤     | 小明       | 2027 羊年行大運,身體健康 | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(201)回應, with table: ... passed in 0.000s
+        | cardId                        | shareUrl                                      | H:Location                                    |
+        | &matches(^[A-Za-z0-9_-]{22}$) | &matches(^https://[^/]+/c/[A-Za-z0-9_-]{22}$) | &matches(^https://[^/]+/c/[A-Za-z0-9_-]{22}$) |
+
+    Example: 阿嬤從回一張回卡給小明
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      Given 現在時間為 "2027-01-20T10:05:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.002s
+        | cardId                 | templateId | toName | fromName | blessing        | views | removed | createdAt                 |
+        | xiaoming-to-grandma-01 | yang-mimi  | 阿嬤     | 小明       | 2027 羊年行大運,身體健康 | 1     | 0       | 2027-01-20T10:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.014s
+        | H:CF-Connecting-IP | templateId  | toName | fromName | blessing | turnstileToken        | replyToCardId          |
+        | 203.0.113.2        | golden-yang | 小明     | 阿嬤       | 你也羊年快樂   | XXXX.DUMMY.TOKEN.XXXX | xiaoming-to-grandma-01 |
+      Then 建立一張賀卡(201)回應, with table: ... passed in 0.000s
+        | cardId                        | shareUrl                                      | H:Location                                    |
+        | &matches(^[A-Za-z0-9_-]{22}$) | &matches(^https://[^/]+/c/[A-Za-z0-9_-]{22}$) | &matches(^https://[^/]+/c/[A-Za-z0-9_-]{22}$) |
+
+    Example: 阿明一分鐘前做了 5 張,過了一分鐘再做成功
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given "阿明" 在台灣時間 "2027-01-22T19:59:30+08:00" 已經建了 5 張卡 ... passed in 0.045s
+      And 現在時間為 "2027-01-22T20:01:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.009s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing  | turnstileToken        |
+        | 203.0.113.3        | three-yang | 二舅     | 阿明       | 新年快樂,羊羊得意 | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(201)回應, with table: ... passed in 0.000s
+        | cardId                        | shareUrl                                      | H:Location                                    |
+        | &matches(^[A-Za-z0-9_-]{22}$) | &matches(^https://[^/]+/c/[A-Za-z0-9_-]{22}$) | &matches(^https://[^/]+/c/[A-Za-z0-9_-]{22}$) |
+
+    Example: 小華在羊年卡片失效時間的當下做卡給阿公
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-03-31T23:59:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.013s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.4        | three-yang | 阿公     | 小華       | 阿公身體健康   | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(201)回應, with table: ... passed in 0.000s
+        | cardId                        | shareUrl                                      | H:Location                                    |
+        | &matches(^[A-Za-z0-9_-]{22}$) | &matches(^https://[^/]+/c/[A-Za-z0-9_-]{22}$) | &matches(^https://[^/]+/c/[A-Za-z0-9_-]{22}$) |
+
+  Rule: 建卡成功時,必須存下送出的模板與文字
+    Background: 
+
+    Example: 小明用羊咩咩拜年做卡給阿嬤
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.018s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing        | turnstileToken        |
+        | 203.0.113.1        | yang-mimi  | 阿嬤     | 小明       | 2027 羊年行大運,身體健康 | XXXX.DUMMY.TOKEN.XXXX |
+      Then 應該存在一個賀卡, with table: ... passed in 0.002s
+        | templateId | toName | fromName | blessing        | views | removed | replyToCardId | createdAt                 |
+        | yang-mimi  | 阿嬤     | 小明       | 2027 羊年行大運,身體健康 | 0     | 0       | &isNull()     | 2027-01-20T10:00:00+08:00 |
+
+  Rule: 從回一張建的卡,必須記下它回覆的原卡
+    Background: 
+
+    Example: 阿嬤從回一張回卡給小明
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      Given 現在時間為 "2027-01-20T10:05:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.003s
+        | cardId                 | templateId | toName | fromName | blessing        | views | removed | createdAt                 |
+        | xiaoming-to-grandma-01 | yang-mimi  | 阿嬤     | 小明       | 2027 羊年行大運,身體健康 | 1     | 0       | 2027-01-20T10:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.012s
+        | H:CF-Connecting-IP | templateId  | toName | fromName | blessing | turnstileToken        | replyToCardId          |
+        | 203.0.113.2        | golden-yang | 小明     | 阿嬤       | 你也羊年快樂   | XXXX.DUMMY.TOKEN.XXXX | xiaoming-to-grandma-01 |
+      Then 建立一張賀卡(201)回應, with table: ... passed in 0.000s
+        | replyToCardId          |
+        | xiaoming-to-grandma-01 |
+      And 應該存在一個賀卡, with table: ... passed in 0.001s
+        | templateId  | toName | fromName | blessing | replyToCardId          |
+        | golden-yang | 小明     | 阿嬤       | 你也羊年快樂   | xiaoming-to-grandma-01 |
+      And 卡片 "xiaoming-to-grandma-01" 的回卡數是 1 ... passed in 0.001s
+
+    Example: 阿嬤從回一張把署名改成外婆再回卡給小明
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      Given 現在時間為 "2027-01-20T10:05:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.001s
+        | cardId                 | templateId | toName | fromName | blessing        | views | removed | createdAt                 |
+        | xiaoming-to-grandma-01 | yang-mimi  | 阿嬤     | 小明       | 2027 羊年行大運,身體健康 | 1     | 0       | 2027-01-20T10:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.013s
+        | H:CF-Connecting-IP | templateId  | toName | fromName | blessing | turnstileToken        | replyToCardId          |
+        | 203.0.113.2        | golden-yang | 小明     | 外婆       | 你也羊年快樂   | XXXX.DUMMY.TOKEN.XXXX | xiaoming-to-grandma-01 |
+      Then 建立一張賀卡(201)回應, with table: ... passed in 0.000s
+        | replyToCardId          |
+        | xiaoming-to-grandma-01 |
+      And 應該存在一個賀卡, with table: ... passed in 0.001s
+        | templateId  | toName | fromName | blessing | replyToCardId          |
+        | golden-yang | 小明     | 外婆       | 你也羊年快樂   | xiaoming-to-grandma-01 |
+      And 卡片 "xiaoming-to-grandma-01" 的回卡數是 1 ... passed in 0.000s
+
+  Rule: 卡片文字含網址或聯絡方式時,卡片必須不被建立
+    Background: 
+
+    Example: 冒充郵局在祝福裡塞全形網址
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 400 Bad Request"
+      Given 現在時間為 "2027-01-21T09:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.009s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing              | turnstileToken        |
+        | 203.0.113.66       | three-yang | 親愛的用戶  | 郵局       | 包裹異常請至 ｐｏｓｔ－ｔｗ．ｃｏｍ 處理 | XXXX.DUMMY.TOKEN.XXXX |
+      Then 應該不存在一個賀卡, with table: ... passed in 0.002s
+        | toName | fromName |
+        | 親愛的用戶  | 郵局       |
+
+    Scenario Outline: 祝福含半形網址 -- @1.1 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 400 Bad Request"
+      Given 現在時間為 "2027-01-21T09:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.009s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing                    | turnstileToken        |
+        | 203.0.113.66       | three-yang | 阿嬤     | 小明       | 紅包在這裡 https://bit.ly/yang27 | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建卡紀錄仍是 0 筆 ... passed in 0.001s
+
+    Scenario Outline: 祝福的網域夾空白與符號 -- @1.2 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 400 Bad Request"
+      Given 現在時間為 "2027-01-21T09:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.009s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing            | turnstileToken        |
+        | 203.0.113.66       | three-yang | 阿嬤     | 小明       | 包裹異常請至 abc . com 處理 | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建卡紀錄仍是 0 筆 ... passed in 0.000s
+
+    Scenario Outline: 從誰是全形網域 -- @1.3 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 400 Bad Request"
+      Given 現在時間為 "2027-01-21T09:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.010s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.66       | three-yang | 阿嬤     | ｌｉｎｅ．ｍｅ  | 新年快樂     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建卡紀錄仍是 0 筆 ... passed in 0.000s
+
+    Scenario Outline: 祝福含 LINE ID -- @1.4 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 400 Bad Request"
+      Given 現在時間為 "2027-01-21T09:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.009s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing              | turnstileToken        |
+        | 203.0.113.66       | three-yang | 阿嬤     | 小明       | 有事加我 LINE ID:yang2027 | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建卡紀錄仍是 0 筆 ... passed in 0.000s
+
+    Scenario Outline: 給誰是夾連字號的電話 -- @1.5 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 400 Bad Request"
+      Given 現在時間為 "2027-01-21T09:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.009s
+        | H:CF-Connecting-IP | templateId | toName       | fromName | blessing | turnstileToken        |
+        | 203.0.113.66       | three-yang | 0912-345-678 | 小明       | 新年快樂     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建卡紀錄仍是 0 筆 ... passed in 0.000s
+
+    Scenario Outline: 祝福含夾空白的 8 位數字 -- @1.6 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-21T09:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.013s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing       | turnstileToken        |
+        | 203.0.113.66       | three-yang | 阿嬤     | 小明       | 中獎請撥 2345 6789 | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建卡紀錄仍是 0 筆 ... failed in 0.000s
+ASSERT FAILED: 建卡紀錄是 1 筆,應為 0 筆
+
+  Rule: 卡片文字含網址或聯絡方式時,必須回原因與出錯的欄位
+    Background: 
+
+    Example: 冒充郵局在祝福裡塞全形網址
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 400 Bad Request"
+      Given 現在時間為 "2027-01-21T09:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.013s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing              | turnstileToken        |
+        | 203.0.113.66       | three-yang | 親愛的用戶  | 郵局       | 包裹異常請至 ｐｏｓｔ－ｔｗ．ｃｏｍ 處理 | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(400)回應, with table: ... passed in 0.000s
+        | code                     | message        | field    |
+        | CONTACT_INFO_NOT_ALLOWED | 卡片文字不能含網址或聯絡方式 | blessing |
+
+    Scenario Outline: 祝福含半形網址 -- @1.1 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 400 Bad Request"
+      Given 現在時間為 "2027-01-21T09:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.009s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing                    | turnstileToken        |
+        | 203.0.113.66       | three-yang | 阿嬤     | 小明       | 紅包在這裡 https://bit.ly/yang27 | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(400)回應, with table: ... passed in 0.000s
+        | code                     | message        | field    |
+        | CONTACT_INFO_NOT_ALLOWED | 卡片文字不能含網址或聯絡方式 | blessing |
+
+    Scenario Outline: 祝福的網域夾空白與符號 -- @1.2 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 400 Bad Request"
+      Given 現在時間為 "2027-01-21T09:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.009s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing            | turnstileToken        |
+        | 203.0.113.66       | three-yang | 阿嬤     | 小明       | 包裹異常請至 abc . com 處理 | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(400)回應, with table: ... passed in 0.000s
+        | code                     | message        | field    |
+        | CONTACT_INFO_NOT_ALLOWED | 卡片文字不能含網址或聯絡方式 | blessing |
+
+    Scenario Outline: 從誰是全形網域 -- @1.3 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 400 Bad Request"
+      Given 現在時間為 "2027-01-21T09:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.009s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.66       | three-yang | 阿嬤     | ｌｉｎｅ．ｍｅ  | 新年快樂     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(400)回應, with table: ... passed in 0.000s
+        | code                     | message        | field    |
+        | CONTACT_INFO_NOT_ALLOWED | 卡片文字不能含網址或聯絡方式 | fromName |
+
+    Scenario Outline: 祝福含 LINE ID -- @1.4 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 400 Bad Request"
+      Given 現在時間為 "2027-01-21T09:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.009s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing              | turnstileToken        |
+        | 203.0.113.66       | three-yang | 阿嬤     | 小明       | 有事加我 LINE ID:yang2027 | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(400)回應, with table: ... passed in 0.000s
+        | code                     | message        | field    |
+        | CONTACT_INFO_NOT_ALLOWED | 卡片文字不能含網址或聯絡方式 | blessing |
+
+    Scenario Outline: 給誰是夾連字號的電話 -- @1.5 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.000s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 400 Bad Request"
+      Given 現在時間為 "2027-01-21T09:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.011s
+        | H:CF-Connecting-IP | templateId | toName       | fromName | blessing | turnstileToken        |
+        | 203.0.113.66       | three-yang | 0912-345-678 | 小明       | 新年快樂     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(400)回應, with table: ... passed in 0.000s
+        | code                     | message        | field  |
+        | CONTACT_INFO_NOT_ALLOWED | 卡片文字不能含網址或聯絡方式 | toName |
+
+    Scenario Outline: 祝福含夾空白的 8 位數字 -- @1.6 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-21T09:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.015s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing       | turnstileToken        |
+        | 203.0.113.66       | three-yang | 阿嬤     | 小明       | 中獎請撥 2345 6789 | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(400)回應, with table: ... failed in 0.000s
+        | code                     | message        | field    |
+        | CONTACT_INFO_NOT_ALLOWED | 卡片文字不能含網址或聯絡方式 | blessing |
+ASSERT FAILED: [ASSERT_RESPONSE_STATUS_MISMATCH] 預期 HTTP 狀態 400，實際為 201
+
+  Rule: 不含網址或聯絡方式的文字,卡片必須建立
+    Background: 
+
+    Scenario Outline: 祝福含年份 -- @1.1 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.000s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-21T09:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.013s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing   | turnstileToken        |
+        | 203.0.113.5        | three-yang | 阿嬤     | 小明       | 2027 羊年行大運 | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(201)回應, with table: ... passed in 0.000s
+        | cardId                        | shareUrl                                      |
+        | &matches(^[A-Za-z0-9_-]{22}$) | &matches(^https://[^/]+/c/[A-Za-z0-9_-]{22}$) |
+
+    Scenario Outline: 祝福含吉祥數字 -- @1.2 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-21T09:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.012s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing    | turnstileToken        |
+        | 203.0.113.5        | three-yang | 阿嬤     | 小明       | 祝你 8888 發發發 | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(201)回應, with table: ... passed in 0.000s
+        | cardId                        | shareUrl                                      |
+        | &matches(^[A-Za-z0-9_-]{22}$) | &matches(^https://[^/]+/c/[A-Za-z0-9_-]{22}$) |
+
+    Scenario Outline: 祝福含 7 位數字 -- @1.3 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-21T09:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.013s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing     | turnstileToken        |
+        | 203.0.113.5        | three-yang | 阿嬤     | 小明       | 幸運號碼 1234567 | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(201)回應, with table: ... passed in 0.000s
+        | cardId                        | shareUrl                                      |
+        | &matches(^[A-Za-z0-9_-]{22}$) | &matches(^https://[^/]+/c/[A-Za-z0-9_-]{22}$) |
+
+    Scenario Outline: 從誰是官方機關名稱 -- @1.4 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-21T09:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.015s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | three-yang | 全體市民   | 國稅局      | 新年快樂     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(201)回應, with table: ... passed in 0.000s
+        | cardId                        | shareUrl                                      |
+        | &matches(^[A-Za-z0-9_-]{22}$) | &matches(^https://[^/]+/c/[A-Za-z0-9_-]{22}$) |
+
+  Rule: 同一來源一分鐘內已建 5 張時,第 6 張必須不被建立
+    Background: 
+
+    Example: 阿明一分鐘內做第 6 張
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.000s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 429 Too Many Requests"
+      Given "阿明" 在台灣時間 "2027-01-22T19:59:30+08:00" 已經建了 5 張卡 ... passed in 0.059s
+      And 現在時間為 "2027-01-22T20:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.009s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing  | turnstileToken        |
+        | 203.0.113.3        | three-yang | 二舅     | 阿明       | 新年快樂,羊羊得意 | XXXX.DUMMY.TOKEN.XXXX |
+      Then 應該不存在一個賀卡, with table: ... passed in 0.002s
+        | toName | fromName | createdAt                 |
+        | 二舅     | 阿明       | 2027-01-22T20:00:00+08:00 |
+      And 建卡紀錄仍是 5 筆 ... passed in 0.000s
+
+  Rule: 同一來源一分鐘內已建 5 張時,必須回原因
+    Background: 
+
+    Example: 阿明一分鐘內做第 6 張
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 429 Too Many Requests"
+      Given "阿明" 在台灣時間 "2027-01-22T19:59:30+08:00" 已經建了 5 張卡 ... passed in 0.050s
+      And 現在時間為 "2027-01-22T20:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.009s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing  | turnstileToken        |
+        | 203.0.113.3        | three-yang | 二舅     | 阿明       | 新年快樂,羊羊得意 | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(429)回應, with table: ... passed in 0.000s
+        | code                    | message     |
+        | RATE_LIMITED_PER_MINUTE | 建卡太頻繁,請稍後再試 |
+
+  Rule: 節日的卡片失效時間過後,卡片必須不被建立
+    Background: 
+
+    Example: 小華四月想再做一張給阿公
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 409 Conflict"
+      Given 現在時間為 "2027-04-01T00:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.013s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.4        | three-yang | 阿公     | 小華       | 阿公身體健康   | XXXX.DUMMY.TOKEN.XXXX |
+      Then 應該不存在一個賀卡, with table: ... passed in 0.002s
+        | toName | fromName | blessing |
+        | 阿公     | 小華       | 阿公身體健康   |
+
+  Rule: 節日的卡片失效時間過後建卡,必須回原因
+    Background: 
+
+    Example: 小華四月想再做一張給阿公
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 409 Conflict"
+      Given 現在時間為 "2027-04-01T00:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.012s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.4        | three-yang | 阿公     | 小華       | 阿公身體健康   | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(409)回應, with table: ... passed in 0.000s
+        | code           | message   |
+        | FESTIVAL_ENDED | 羊年賀卡活動已結束 |
+
+  Rule: 給誰、從誰或祝福去除前後空白後為空,必須回原因與出錯的欄位
+    Background: 
+
+    Scenario Outline: 給誰是空的 -- @1.1 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.013s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 〔空〕    | 阿明       | 新年快樂     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(400)回應, with table: ... failed in 0.000s
+        | code             | message  | field  |
+        | TO_NAME_REQUIRED | 寫上收件人的名字 | toName |
+ASSERT FAILED: [ASSERT_RESPONSE_STATUS_MISMATCH] 預期 HTTP 狀態 400，實際為 201
+
+    Scenario Outline: 給誰只有空白 -- @1.2 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.014s
+        | H:CF-Connecting-IP | templateId | toName       | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 〔半形空白〕〔全形空白〕 | 阿明       | 新年快樂     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(400)回應, with table: ... failed in 0.000s
+        | code             | message  | field  |
+        | TO_NAME_REQUIRED | 寫上收件人的名字 | toName |
+ASSERT FAILED: [ASSERT_RESPONSE_STATUS_MISMATCH] 預期 HTTP 狀態 400，實際為 201
+
+    Scenario Outline: 從誰是空的 -- @1.3 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.013s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 阿嬤     | 〔空〕      | 新年快樂     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(400)回應, with table: ... failed in 0.000s
+        | code               | message | field    |
+        | FROM_NAME_REQUIRED | 寫上你的名字  | fromName |
+ASSERT FAILED: [ASSERT_RESPONSE_STATUS_MISMATCH] 預期 HTTP 狀態 400，實際為 201
+
+    Scenario Outline: 從誰只有空白 -- @1.4 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.013s
+        | H:CF-Connecting-IP | templateId | toName | fromName     | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 阿嬤     | 〔半形空白〕〔全形空白〕 | 新年快樂     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(400)回應, with table: ... failed in 0.000s
+        | code               | message | field    |
+        | FROM_NAME_REQUIRED | 寫上你的名字  | fromName |
+ASSERT FAILED: [ASSERT_RESPONSE_STATUS_MISMATCH] 預期 HTTP 狀態 400，實際為 201
+
+    Scenario Outline: 祝福是空的 -- @1.5 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.003s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.012s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 阿嬤     | 阿明       | 〔空〕      | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(400)回應, with table: ... failed in 0.000s
+        | code              | message | field    |
+        | BLESSING_REQUIRED | 寫一句祝福   | blessing |
+ASSERT FAILED: [ASSERT_RESPONSE_STATUS_MISMATCH] 預期 HTTP 狀態 400，實際為 201
+
+    Scenario Outline: 祝福只有空白 -- @1.6 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.012s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing     | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 阿嬤     | 阿明       | 〔半形空白〕〔全形空白〕 | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(400)回應, with table: ... failed in 0.000s
+        | code              | message | field    |
+        | BLESSING_REQUIRED | 寫一句祝福   | blessing |
+ASSERT FAILED: [ASSERT_RESPONSE_STATUS_MISMATCH] 預期 HTTP 狀態 400，實際為 201
+
+  Rule: 給誰、從誰或祝福去除前後空白後為空,卡片必須不被建立
+    Background: 
+
+    Scenario Outline: 給誰是空的 -- @1.1 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.013s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 〔空〕    | 阿明       | 新年快樂     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建卡紀錄仍是 0 筆 ... failed in 0.000s
+ASSERT FAILED: 建卡紀錄是 1 筆,應為 0 筆
+
+    Scenario Outline: 給誰只有空白 -- @1.2 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.013s
+        | H:CF-Connecting-IP | templateId | toName       | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 〔半形空白〕〔全形空白〕 | 阿明       | 新年快樂     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建卡紀錄仍是 0 筆 ... failed in 0.000s
+ASSERT FAILED: 建卡紀錄是 1 筆,應為 0 筆
+
+    Scenario Outline: 從誰是空的 -- @1.3 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.017s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 阿嬤     | 〔空〕      | 新年快樂     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建卡紀錄仍是 0 筆 ... failed in 0.000s
+ASSERT FAILED: 建卡紀錄是 1 筆,應為 0 筆
+
+    Scenario Outline: 從誰只有空白 -- @1.4 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.012s
+        | H:CF-Connecting-IP | templateId | toName | fromName     | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 阿嬤     | 〔半形空白〕〔全形空白〕 | 新年快樂     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建卡紀錄仍是 0 筆 ... failed in 0.000s
+ASSERT FAILED: 建卡紀錄是 1 筆,應為 0 筆
+
+    Scenario Outline: 祝福是空的 -- @1.5 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.000s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.012s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 阿嬤     | 阿明       | 〔空〕      | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建卡紀錄仍是 0 筆 ... failed in 0.000s
+ASSERT FAILED: 建卡紀錄是 1 筆,應為 0 筆
+
+    Scenario Outline: 祝福只有空白 -- @1.6 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.012s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing     | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 阿嬤     | 阿明       | 〔半形空白〕〔全形空白〕 | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建卡紀錄仍是 0 筆 ... failed in 0.000s
+ASSERT FAILED: 建卡紀錄是 1 筆,應為 0 筆
+
+  Rule: 給誰、從誰與祝福在字數上限之內,卡片必須建立
+    Background: 
+
+    Scenario Outline: 給誰剛好 12 個字 -- @1.1 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.017s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 好×12   | 阿明       | 新年快樂     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(201)回應, with table: ... passed in 0.000s
+        | cardId                        | shareUrl                                      |
+        | &matches(^[A-Za-z0-9_-]{22}$) | &matches(^https://[^/]+/c/[A-Za-z0-9_-]{22}$) |
+
+    Scenario Outline: 從誰剛好 12 個字 -- @1.2 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.012s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 阿嬤     | 好×12     | 新年快樂     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(201)回應, with table: ... passed in 0.000s
+        | cardId                        | shareUrl                                      |
+        | &matches(^[A-Za-z0-9_-]{22}$) | &matches(^https://[^/]+/c/[A-Za-z0-9_-]{22}$) |
+
+    Scenario Outline: 祝福剛好 50 個字 -- @1.3 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.013s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 阿嬤     | 阿明       | 好×50     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(201)回應, with table: ... passed in 0.000s
+        | cardId                        | shareUrl                                      |
+        | &matches(^[A-Za-z0-9_-]{22}$) | &matches(^https://[^/]+/c/[A-Za-z0-9_-]{22}$) |
+
+    Scenario Outline: 祝福剛好 50 個 emoji -- @1.4 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.013s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 阿嬤     | 阿明       | 😀×50     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(201)回應, with table: ... passed in 0.000s
+        | cardId                        | shareUrl                                      |
+        | &matches(^[A-Za-z0-9_-]{22}$) | &matches(^https://[^/]+/c/[A-Za-z0-9_-]{22}$) |
+
+    Scenario Outline: 祝福剛好 50 個組合式 emoji -- @1.5 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.013s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 阿嬤     | 阿明       | 👨‍👩‍👧×50 | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(201)回應, with table: ... passed in 0.000s
+        | cardId                        | shareUrl                                      |
+        | &matches(^[A-Za-z0-9_-]{22}$) | &matches(^https://[^/]+/c/[A-Za-z0-9_-]{22}$) |
+
+  Rule: 給誰、從誰或祝福超過字數上限,必須回原因與出錯的欄位
+    Background: 
+
+    Scenario Outline: 給誰 13 個字 -- @1.1 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.015s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 好×13   | 阿明       | 新年快樂     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(400)回應, with table: ... failed in 0.000s
+        | code             | message     | field  |
+        | TO_NAME_TOO_LONG | 收件人最多 12 個字 | toName |
+ASSERT FAILED: [ASSERT_RESPONSE_STATUS_MISMATCH] 預期 HTTP 狀態 400，實際為 201
+
+    Scenario Outline: 從誰 13 個字 -- @1.2 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.014s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 阿嬤     | 好×13     | 新年快樂     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(400)回應, with table: ... failed in 0.000s
+        | code               | message      | field    |
+        | FROM_NAME_TOO_LONG | 你的名字最多 12 個字 | fromName |
+ASSERT FAILED: [ASSERT_RESPONSE_STATUS_MISMATCH] 預期 HTTP 狀態 400，實際為 201
+
+    Scenario Outline: 祝福 51 個字 -- @1.3 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.011s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 阿嬤     | 阿明       | 好×51     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(400)回應, with table: ... failed in 0.000s
+        | code              | message    | field    |
+        | BLESSING_TOO_LONG | 祝福最多 50 個字 | blessing |
+ASSERT FAILED: [ASSERT_RESPONSE_STATUS_MISMATCH] 預期 HTTP 狀態 400，實際為 201
+
+    Scenario Outline: 祝福 51 個 emoji -- @1.4 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.011s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 阿嬤     | 阿明       | 😀×51     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(400)回應, with table: ... failed in 0.000s
+        | code              | message    | field    |
+        | BLESSING_TOO_LONG | 祝福最多 50 個字 | blessing |
+ASSERT FAILED: [ASSERT_RESPONSE_STATUS_MISMATCH] 預期 HTTP 狀態 400，實際為 201
+
+    Scenario Outline: 祝福 51 個組合式 emoji -- @1.5 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.016s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 阿嬤     | 阿明       | 👨‍👩‍👧×51 | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建立一張賀卡(400)回應, with table: ... failed in 0.000s
+        | code              | message    | field    |
+        | BLESSING_TOO_LONG | 祝福最多 50 個字 | blessing |
+ASSERT FAILED: [ASSERT_RESPONSE_STATUS_MISMATCH] 預期 HTTP 狀態 400，實際為 201
+
+  Rule: 給誰、從誰或祝福超過字數上限,卡片必須不被建立
+    Background: 
+
+    Scenario Outline: 給誰 13 個字 -- @1.1 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.017s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 好×13   | 阿明       | 新年快樂     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建卡紀錄仍是 0 筆 ... failed in 0.000s
+ASSERT FAILED: 建卡紀錄是 1 筆,應為 0 筆
+
+    Scenario Outline: 從誰 13 個字 -- @1.2 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.012s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 阿嬤     | 好×13     | 新年快樂     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建卡紀錄仍是 0 筆 ... failed in 0.000s
+ASSERT FAILED: 建卡紀錄是 1 筆,應為 0 筆
+
+    Scenario Outline: 祝福 51 個字 -- @1.3 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.014s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 阿嬤     | 阿明       | 好×51     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建卡紀錄仍是 0 筆 ... failed in 0.000s
+ASSERT FAILED: 建卡紀錄是 1 筆,應為 0 筆
+
+    Scenario Outline: 祝福 51 個 emoji -- @1.4 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.012s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 阿嬤     | 阿明       | 😀×51     | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建卡紀錄仍是 0 筆 ... failed in 0.000s
+ASSERT FAILED: 建卡紀錄是 1 筆,應為 0 筆
+
+    Scenario Outline: 祝福 51 個組合式 emoji -- @1.5 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards "HTTP/1.1 201 Created"
+      Given 現在時間為 "2027-01-20T10:00:00+08:00" ... passed in 0.000s
+      When (No Actor) 建立一張賀卡, call table: ... passed in 0.012s
+        | H:CF-Connecting-IP | templateId | toName | fromName | blessing | turnstileToken        |
+        | 203.0.113.5        | yang-mimi  | 阿嬤     | 阿明       | 👨‍👩‍👧×51 | XXXX.DUMMY.TOKEN.XXXX |
+      Then 建卡紀錄仍是 0 筆 ... failed in 0.000s
+ASSERT FAILED: 建卡紀錄是 1 筆,應為 0 筆
+
+Feature: 記瀏覽數
+  Background: 
+
+  Rule: 正常的卡記一次瀏覽,瀏覽數必須加 1
+    Background: 
+
+    Scenario Outline: 阿嬤拆開小明的卡 -- @1.1 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      Given 現在時間為 "2027-01-20T10:02:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.002s
+        | cardId                 | templateId | toName | fromName | blessing        | views | removed | createdAt                 |
+        | xiaoming-to-grandma-01 | yang-mimi  | 阿嬤     | 小明       | 2027 羊年行大運,身體健康 | 0     | 0       | 2027-01-20T10:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards/xiaoming-to-grandma-01/views "HTTP/1.1 200 OK"
+      When (No Actor) 記一次瀏覽, call table: ... passed in 0.010s
+        | P:cardId               |
+        | xiaoming-to-grandma-01 |
+      Then 記一次瀏覽(200)回應, with table: ... passed in 0.000s
+        | views |
+        | 1     |
+      And 應該存在一個賀卡, with table: ... passed in 0.001s
+        | cardId                 | views |
+        | xiaoming-to-grandma-01 | 1     |
+
+    Scenario Outline: 訪客拆開國稅局的卡 -- @2.1 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      Given 現在時間為 "2027-01-25T12:00:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.002s
+        | cardId                 | templateId  | toName | fromName | blessing  | views | removed | createdAt                 |
+        | tax-bureau-card-000001 | golden-yang | 全體市民   | 國稅局      | 新年退稅請盡快辦理 | 0     | 0       | 2027-01-25T11:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards/tax-bureau-card-000001/views "HTTP/1.1 200 OK"
+      When (No Actor) 記一次瀏覽, call table: ... passed in 0.010s
+        | P:cardId               |
+        | tax-bureau-card-000001 |
+      Then 記一次瀏覽(200)回應, with table: ... passed in 0.000s
+        | views |
+        | 1     |
+      And 應該存在一個賀卡, with table: ... passed in 0.001s
+        | cardId                 | views |
+        | tax-bureau-card-000001 | 1     |
+
+    Scenario Outline: 阿公二月拆開小華的卡 -- @3.1 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      Given 現在時間為 "2027-02-01T08:00:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.002s
+        | cardId                 | templateId | toName | fromName | blessing | views | removed | createdAt                 |
+        | xiaohua-to-grandpa-001 | three-yang | 阿公     | 小華       | 阿公新年快樂   | 0     | 0       | 2027-02-01T07:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards/xiaohua-to-grandpa-001/views "HTTP/1.1 200 OK"
+      When (No Actor) 記一次瀏覽, call table: ... passed in 0.010s
+        | P:cardId               |
+        | xiaohua-to-grandpa-001 |
+      Then 記一次瀏覽(200)回應, with table: ... passed in 0.000s
+        | views |
+        | 1     |
+      And 應該存在一個賀卡, with table: ... passed in 0.001s
+        | cardId                 | views |
+        | xiaohua-to-grandpa-001 | 1     |
+
+    Example: 阿嬤重新整理後第三次拆開小明的卡
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      Given 現在時間為 "2027-01-20T10:30:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.002s
+        | cardId                 | templateId | toName | fromName | blessing        | views | removed | createdAt                 |
+        | xiaoming-to-grandma-01 | yang-mimi  | 阿嬤     | 小明       | 2027 羊年行大運,身體健康 | 2     | 0       | 2027-01-20T10:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards/xiaoming-to-grandma-01/views "HTTP/1.1 200 OK"
+      When (No Actor) 記一次瀏覽, call table: ... passed in 0.011s
+        | P:cardId               |
+        | xiaoming-to-grandma-01 |
+      Then 記一次瀏覽(200)回應, with table: ... passed in 0.000s
+        | views |
+        | 3     |
+      And 應該存在一個賀卡, with table: ... passed in 0.001s
+        | cardId                 | views |
+        | xiaoming-to-grandma-01 | 3     |
+
+    Example: 阿公在羊年卡片失效時間的當下拆開小華的卡
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      Given 現在時間為 "2027-03-31T23:59:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.002s
+        | cardId                 | templateId | toName | fromName | blessing | views | removed | createdAt                 |
+        | xiaohua-to-grandpa-001 | three-yang | 阿公     | 小華       | 阿公新年快樂   | 0     | 0       | 2027-02-01T07:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards/xiaohua-to-grandpa-001/views "HTTP/1.1 200 OK"
+      When (No Actor) 記一次瀏覽, call table: ... passed in 0.011s
+        | P:cardId               |
+        | xiaohua-to-grandpa-001 |
+      Then 記一次瀏覽(200)回應, with table: ... passed in 0.000s
+        | views |
+        | 1     |
+      And 應該存在一個賀卡, with table: ... passed in 0.001s
+        | cardId                 | views |
+        | xiaohua-to-grandpa-001 | 1     |
+
+  Rule: 已被移除或已過期的卡,記瀏覽時瀏覽數必須不變
+    Background: 
+
+    Scenario Outline: 國稅局的卡已被站長下架 -- @1.1 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      Given 現在時間為 "2027-01-25T12:10:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.001s
+        | cardId                 | templateId  | toName | fromName | blessing  | views | removed | createdAt                 |
+        | tax-bureau-card-000001 | golden-yang | 全體市民   | 國稅局      | 新年退稅請盡快辦理 | 1     | 1       | 2027-01-25T11:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards/tax-bureau-card-000001/views "HTTP/1.1 410 Gone"
+      When (No Actor) 記一次瀏覽, call table: ... passed in 0.014s
+        | P:cardId               |
+        | tax-bureau-card-000001 |
+      Then 應該存在一個賀卡, with table: ... passed in 0.001s
+        | cardId                 | views |
+        | tax-bureau-card-000001 | 1     |
+
+    Scenario Outline: 小華的卡四月已過期 -- @2.1 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      Given 現在時間為 "2027-04-01T00:00:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.002s
+        | cardId                 | templateId | toName | fromName | blessing | views | removed | createdAt                 |
+        | xiaohua-to-grandpa-001 | three-yang | 阿公     | 小華       | 阿公新年快樂   | 1     | 0       | 2027-02-01T07:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards/xiaohua-to-grandpa-001/views "HTTP/1.1 410 Gone"
+      When (No Actor) 記一次瀏覽, call table: ... passed in 0.011s
+        | P:cardId               |
+        | xiaohua-to-grandpa-001 |
+      Then 應該存在一個賀卡, with table: ... passed in 0.001s
+        | cardId                 | views |
+        | xiaohua-to-grandpa-001 | 1     |
+
+  Rule: 已被移除或已過期的卡,記瀏覽時必須回原因
+    Background: 
+
+    Scenario Outline: 國稅局的卡已被站長下架 -- @1.1 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      Given 現在時間為 "2027-01-25T12:10:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.002s
+        | cardId                 | templateId  | toName | fromName | blessing  | views | removed | createdAt                 |
+        | tax-bureau-card-000001 | golden-yang | 全體市民   | 國稅局      | 新年退稅請盡快辦理 | 1     | 1       | 2027-01-25T11:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards/tax-bureau-card-000001/views "HTTP/1.1 410 Gone"
+      When (No Actor) 記一次瀏覽, call table: ... passed in 0.011s
+        | P:cardId               |
+        | tax-bureau-card-000001 |
+      Then 記一次瀏覽(410)回應, with table: ... passed in 0.000s
+        | code         | message |
+        | CARD_REMOVED | 這張卡已被移除 |
+
+    Scenario Outline: 小華的卡四月已過期 -- @2.1 
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      Given 現在時間為 "2027-04-01T00:00:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.002s
+        | cardId                 | templateId | toName | fromName | blessing | views | removed | createdAt                 |
+        | xiaohua-to-grandpa-001 | three-yang | 阿公     | 小華       | 阿公新年快樂   | 1     | 0       | 2027-02-01T07:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: POST http://testserver/api/cards/xiaohua-to-grandpa-001/views "HTTP/1.1 410 Gone"
+      When (No Actor) 記一次瀏覽, call table: ... passed in 0.011s
+        | P:cardId               |
+        | xiaohua-to-grandpa-001 |
+      Then 記一次瀏覽(410)回應, with table: ... passed in 0.000s
+        | code         | message |
+        | CARD_EXPIRED | 這張卡已過期  |
+
+  Rule: 社群平台抓取分享連結產生預覽時,瀏覽數必須不變
+    Background: 
+
+    Example: 小明把給阿嬤的卡貼進 LINE,LINE 抓取預覽
+      Given 節日 "羊年" 的卡片失效時間是台灣時間 "2027-03-31 23:59",模板有: ... passed in 0.001s
+        | 模板    |
+        | 羊咩咩拜年 |
+        | 金羊納福  |
+        | 三羊開泰  |
+      Given 現在時間為 "2027-01-20T10:01:00+08:00" ... passed in 0.000s
+      And 準備一個賀卡, with table: ... passed in 0.002s
+        | cardId                 | templateId | toName | fromName | blessing        | views | removed | createdAt                 |
+        | xiaoming-to-grandma-01 | yang-mimi  | 阿嬤     | 小明       | 2027 羊年行大運,身體健康 | 0     | 0       | 2027-01-20T10:00:00+08:00 |
+LOG_INFO:httpx: HTTP Request: GET http://testserver/c/xiaoming-to-grandma-01 "HTTP/1.1 200 OK"
+      When 社群平台抓取卡片 "xiaoming-to-grandma-01" 的分享連結 ... passed in 0.013s
+      Then 應該存在一個賀卡, with table: ... passed in 0.001s
+        | cardId                 | views |
+        | xiaoming-to-grandma-01 | 0     |
+
+
+Failing scenarios:
+  specs/truth/features/backend/建卡.feature:133  祝福含夾空白的 8 位數字 -- @1.6 
+  specs/truth/features/backend/建卡.feature:164  祝福含夾空白的 8 位數字 -- @1.6 
+  specs/truth/features/backend/建卡.feature:250  給誰是空的 -- @1.1 
+  specs/truth/features/backend/建卡.feature:251  給誰只有空白 -- @1.2 
+  specs/truth/features/backend/建卡.feature:252  從誰是空的 -- @1.3 
+  specs/truth/features/backend/建卡.feature:253  從誰只有空白 -- @1.4 
+  specs/truth/features/backend/建卡.feature:254  祝福是空的 -- @1.5 
+  specs/truth/features/backend/建卡.feature:255  祝福只有空白 -- @1.6 
+  specs/truth/features/backend/建卡.feature:269  給誰是空的 -- @1.1 
+  specs/truth/features/backend/建卡.feature:270  給誰只有空白 -- @1.2 
+  specs/truth/features/backend/建卡.feature:271  從誰是空的 -- @1.3 
+  specs/truth/features/backend/建卡.feature:272  從誰只有空白 -- @1.4 
+  specs/truth/features/backend/建卡.feature:273  祝福是空的 -- @1.5 
+  specs/truth/features/backend/建卡.feature:274  祝福只有空白 -- @1.6 
+  specs/truth/features/backend/建卡.feature:310  給誰 13 個字 -- @1.1 
+  specs/truth/features/backend/建卡.feature:311  從誰 13 個字 -- @1.2 
+  specs/truth/features/backend/建卡.feature:312  祝福 51 個字 -- @1.3 
+  specs/truth/features/backend/建卡.feature:313  祝福 51 個 emoji -- @1.4 
+  specs/truth/features/backend/建卡.feature:314  祝福 51 個組合式 emoji -- @1.5 
+  specs/truth/features/backend/建卡.feature:328  給誰 13 個字 -- @1.1 
+  specs/truth/features/backend/建卡.feature:329  從誰 13 個字 -- @1.2 
+  specs/truth/features/backend/建卡.feature:330  祝福 51 個字 -- @1.3 
+  specs/truth/features/backend/建卡.feature:331  祝福 51 個 emoji -- @1.4 
+  specs/truth/features/backend/建卡.feature:332  祝福 51 個組合式 emoji -- @1.5 
+
+Errored scenarios:
+  specs/truth/features/backend/下架.feature:28  路人拿錯的憑證想下架國稅局的卡
+  specs/truth/features/backend/下架.feature:48  路人拿錯的憑證想下架國稅局的卡
+
+2 features passed, 1 failed, 1 error, 0 skipped
+20 rules passed, 6 failed, 2 error, 0 skipped
+52 scenarios passed, 24 failed, 2 error, 0 skipped
+323 steps passed, 24 failed, 2 error, 2 skipped
+Took 0min 0.000s

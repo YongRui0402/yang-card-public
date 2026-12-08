@@ -1,0 +1,31 @@
+{
+  "plan": "001",
+  "written": "specs/plans/001-greeting-card/features/需求覆蓋.md",
+  "fr_by_endpoint": {
+    "backend": 11,
+    "frontend": 14
+  },
+  "missing": [],
+  "pending_clarification": [],
+  "checks": [
+    {
+      "rule": "每條 FR 至少有一個 Example 標到它,或列在退回清單〈不寫成 Example 的需求〉、〈展不開的步驟〉",
+      "result": "過",
+      "evidence": "每條 FR 都有 Example 或寫明交給誰",
+      "violations": []
+    },
+    {
+      "rule": "標 @001-規格 的 Example 標的 FR、NFR 都存在於 spec.md",
+      "result": "過",
+      "evidence": "規格的 Example 標的需求都在 spec.md",
+      "violations": []
+    },
+    {
+      "rule": "〈不寫成 Example 的需求〉列的 FR 存在於 spec.md,而且沒有 Example 標到它",
+      "result": "過",
+      "evidence": "退回清單列了 1 條不寫成 Example 的 FR,都對得上",
+      "violations": []
+    }
+  ],
+  "passed": true
+}
